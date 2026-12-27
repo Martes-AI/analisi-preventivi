@@ -10,6 +10,8 @@
 
 <p align="center">
   <a href="https://analisi-preventivi.netlify.app"><b>Prova l'app online</b></a> ·
+  <a href="https://analisi-preventivi.netlify.app/calcolatore"><b>Calcolatore</b></a> ·
+  <a href="#la-chat-con-lagente"><b>La chat</b></a> ·
   <a href="#collegala-a-claude-o-codex"><b>Collegala a Claude</b></a> ·
   <a href="#come-sono-fatti-i-conti"><b>I conti</b></a> ·
   <a href="#mettici-le-tue-regole"><b>Le tue regole</b></a> ·
@@ -43,7 +45,8 @@ Chi guarda solo i tre preventivi è portato a scegliere A, che sia una persona o
 
 ![Il calcolatore: tre interruttori portano una pratica da 26 ore e 30 a 3 ore e 30](immagini/calcolatore.gif)
 
-La seconda scheda prende un processo e divide il lavoro dall'attesa.
+Il calcolatore ha una pagina sua: **<https://analisi-preventivi.netlify.app/calcolatore>**.
+Prende un processo e divide il lavoro dall'attesa.
 Nell'esempio una pratica dura 26 ore e 30, e per 24 ore nessuno ci sta lavorando.
 
 | Cosa cambi | Durata |
@@ -53,11 +56,17 @@ Nell'esempio una pratica dura 26 ore e 30, e per 24 ore nessuno ci sta lavorando
 | Colleghi anche regole e storico | 19 h 30 |
 | Togli anche la firma sotto i 50.000 € | **3 h 30** |
 
-Puoi cambiare i passaggi con quelli di un tuo processo. Restano salvati nel tuo browser.
+Puoi cambiare i passaggi con quelli di un tuo processo. I tempi si scrivono in ore d'ufficio, con i minuti accanto, e una giornata vale 8 ore.
+Restano salvati nel tuo browser.
 
 ## Provala
 
-Online: **<https://analisi-preventivi.netlify.app>**
+| Online | Cosa trovi |
+|---|---|
+| <https://analisi-preventivi.netlify.app> | Le schede dei preventivi |
+| <https://analisi-preventivi.netlify.app/calcolatore> | Il calcolatore |
+
+Schede e calcolatore non usano l'AI: li può aprire chiunque, senza account.
 
 Sul tuo computer serve solo [Node.js](https://nodejs.org) 20 o più recente. Non c'è niente da installare.
 
@@ -89,7 +98,22 @@ claude auth login            # si apre il browser: il login lo fai con Claude, n
 node strumenti/server.mjs    # poi apri http://localhost:8787
 ```
 
-Nella versione online la chat non c'è, così nessuno usa l'abbonamento di un altro.
+Online, al posto della chat, la pagina mostra «Collega il tuo Claude» con questi stessi passaggi.
+
+### Nessuno può usare il Claude di un altro
+
+```mermaid
+flowchart LR
+    tu["Tu, sul tuo computer"] --> app["L'app avviata da te<br/>localhost:8787"] --> cc["Claude Code<br/>con il tuo login"] --> piano["Il tuo piano Claude"]
+    altri["Chi apre il sito online"] --> sito["Schede e calcolatore"]
+```
+
+- **Il login non passa dall'app.** Lo tiene Claude Code sul tuo computer. L'app avvia Claude Code e legge le risposte.
+- **Il sito online non ha un Claude da usare.** Il codice della chat non viene pubblicato e su Netlify non c'è nessuna credenziale.
+- **La tua copia risponde solo al tuo computer.** Un collega sulla stessa rete Wi-Fi non riesce ad aprirla, e un altro sito aperto nel tuo browser viene rifiutato.
+- **Chi scarica l'app parte da zero.** Trova il codice, senza il tuo login, e deve entrare con il suo account.
+
+Chi si siede al tuo computer sbloccato può invece usarla, come ogni altro programma già aperto.
 
 | Cosa può fare | Cosa non può fare |
 |---|---|
@@ -264,6 +288,7 @@ crates/mcp            il server MCP
 crates/ponte          l'unica porta tra Rust e JavaScript, con i test sui numeri attesi
 netlify/functions     la funzione che risponde a /mcp
 public                la pagina: HTML, CSS e JavaScript senza framework
+brain                 le regole dell'ufficio acquisti e chi può usare che cosa, scritte in italiano
 strumenti/agente      la chat: istruzioni, strumenti e collegamento a Claude Code, solo in locale
 strumenti             avvio, compilazione, PDF di prova, immagini di questo README
 ```

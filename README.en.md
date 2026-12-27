@@ -35,7 +35,8 @@ Shipping and tooling are in the general terms of sale, rush costs are in the del
 
 ![The calculator: three switches take a case from 26 hours 30 to 3 hours 30](immagini/calcolatore.gif)
 
-The second tab splits a process into work and waiting.
+The calculator has its own page: <https://analisi-preventivi.netlify.app/calcolatore>.
+It splits a process into work and waiting. You enter times in office hours, and a day is 8 hours.
 In the example a purchase takes 26.5 office hours, and for 24 of them nobody is working on it.
 
 ## Run it on your computer
@@ -63,7 +64,10 @@ claude auth login            # you sign in with Claude, not with this app
 node strumenti/server.mjs    # then open http://localhost:8787
 ```
 
-The online version has no chat, so nobody can use someone else's subscription.
+Online, the page shows these same steps instead of the chat.
+
+**Nobody can use someone else's Claude.** Claude Code keeps the login on your computer and the app never reads it. The chat code is not deployed and Netlify holds no credentials. Your copy only answers to your own computer, so a colleague on the same Wi-Fi cannot open it. Anyone who downloads the app has to sign in with their own account.
+
 The agent has four tools and no others: it cannot see your files, go online or send email. An order to a red supplier is blocked in code.
 When you use the chat, the data read from the quotes goes to Claude under your account.
 

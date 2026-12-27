@@ -1,8 +1,15 @@
 # Analisi Preventivi
 
-Mini app con due schede, un server MCP e una chat con un agente che gira solo in locale.
-La prima scheda calcola il costo vero di un preventivo e mostra la fonte di ogni numero.
-La seconda separa il lavoro dall'attesa in un processo.
+Mini app con due pagine, un server MCP e una chat con un agente che gira solo in locale.
+
+| Indirizzo | Cosa c'è |
+|---|---|
+| `/` | Il costo vero di ogni preventivo, con la fonte di ogni numero |
+| `/calcolatore` | Il lavoro separato dall'attesa in un processo |
+| `/mcp` | Il server MCP |
+| `/api/agente` | La chat. Esiste solo nel server avviato in locale: online risponde 404 |
+
+Le due pagine sono lo stesso `index.html`: `public/js/pagine.js` sceglie la sezione dall'indirizzo.
 
 ## Regole che valgono sempre
 
@@ -15,7 +22,9 @@ La seconda separa il lavoro dall'attesa in un processo.
 - Nessun nome, prezzo o documento di un'azienda vera. Concessionario Aurelia e i tre fornitori sono inventati.
 - I PDF trascinati nella pagina restano nel browser: nessuna richiesta deve portarli al server. Solo la chat, quando la si usa, manda al Claude dell'utente i dati letti.
 - Se un campo di un PDF non si legge con certezza, si apre il modulo da compilare a mano. Mai riempirlo a caso.
-- Niente pulsante «Accedi con Claude». Il login si fa con `claude auth login`, fuori dall'app.
+- Niente pulsante «Accedi con Claude». Il login si fa con `claude auth login`, fuori dall'app. Online la pagina spiega solo come farlo.
+- Il server locale ascolta solo su `127.0.0.1`. Non va mai aperto alla rete: chi lo raggiunge userebbe il Claude di chi l'ha avviato.
+- Se cambia una funzione o chi può usarla, nella stessa modifica si aggiornano `README.md`, `README.en.md` e la cartella `brain/`.
 
 ## Comandi
 
@@ -27,6 +36,7 @@ La seconda separa il lavoro dall'attesa in un processo.
 | Rifare il WebAssembly dopo una modifica a `crates/` o `dati/` | `bash strumenti/costruisci-wasm.sh` |
 | Rifare il testo delle fonti dopo una modifica ai PDF | `bash strumenti/genera-testi.sh` |
 | Rifare le immagini del README | `node strumenti/immagini-readme.mjs` |
+| Rifare l'immagine della chat, con il tuo Claude vero | `node strumenti/immagini-readme.mjs chat` |
 
 `public/motore.wasm` sta nel repo, così la pubblicazione non compila niente.
 Va rifatto e salvato insieme alla modifica che lo cambia.

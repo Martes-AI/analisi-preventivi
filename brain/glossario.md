@@ -12,3 +12,6 @@
 | **Consegna attesa** | I giorni promessi più il ritardo medio di quel fornitore |
 | **Attesa** | Tempo in cui la pratica è ferma e nessuno ci lavora |
 | **Collo di bottiglia** | Il passaggio che tiene ferma la pratica più a lungo |
+| **Ore d'ufficio** | L'unità di misura del calcolatore. Una giornata vale 8 ore |
+| **Interruttore** | Un cambiamento da provare nel calcolatore, per esempio togliere una firma |
+| **Agente** | La chat accanto alle schede: apre i documenti, chiede i conti al motore e prepara la mail |
