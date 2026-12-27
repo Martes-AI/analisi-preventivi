@@ -1,5 +1,6 @@
 // Rifà le immagini del README usando l'app vera. Serve ffmpeg.
-// node strumenti/immagini-readme.mjs
+// node strumenti/immagini-readme.mjs         tutto tranne la chat
+// node strumenti/immagini-readme.mjs chat    solo la chat, con il Claude di questo computer
 
 import { execFileSync, spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -10,8 +11,9 @@ import { chromium } from 'playwright';
 const porta = Number(process.env.PORTA) || 8798;
 const indirizzo = `http://localhost:${porta}`;
 const uscita = 'immagini';
+const soloChat = process.argv[2] === 'chat';
 await mkdir(uscita, { recursive: true });
-const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta), CHAT: 'no' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta), CHAT: soloChat ? 'si' : 'no' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => { server.stdout.once('data', ok); });
 const browser = await chromium.launch();
 
@@ -183,7 +185,21 @@ async function copertina(tema, nome) {
   await p.close();
 }
 
-await Promise.all([
+async function chat() {
+  const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, colorScheme: 'light' });
+  await p.goto(indirizzo);
+  await p.waitForSelector('#chat:visible');
+  await p.setInputFiles('#file', PDF.map((f) => `public/documenti/${f.nome}`));
+  await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+  await p.fill('#chat textarea', 'Occupatene tu');
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('#chat.occupata');
+  await p.waitForSelector('#chat:not(.occupata)', { timeout: 120_000 });
+  await p.screenshot({ path: join(uscita, 'chat.png') });
+  await p.close();
+}
+
+await Promise.all(soloChat ? [chat()] : [
   gifAnalisi(),
   gifCalcolatore(),
   copertina('light', 'copertina-chiara.png'),
