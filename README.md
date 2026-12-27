@@ -146,7 +146,19 @@ Per un'app condivisa servono un server vostro, accessi per persona e una chiave 
 
 ## Collegala a Claude o Codex
 
-L'app è anche un server MCP, cioè uno strumento che un assistente AI può usare da solo.
+Ci sono due modi per usare l'app con Claude.
+
+| | Da Claude, con MCP | Dall'app, in localhost |
+|---|---|---|
+| **Dove scrivi** | Nella chat di Claude o di Codex | Nella [chat accanto alle schede](#la-chat-con-lagente) |
+| **Cosa succede** | Claude manda i dati del conto all'app, riceve i numeri con le fonti e ti risponde | L'app passa la domanda al Claude Code del tuo computer e mostra i suoi passaggi |
+| **Con quale account** | Il tuo | Il tuo |
+| **Cosa installi** | Niente, incolli un indirizzo | L'app e Claude Code |
+| **Regole usate** | Quelle di partenza | Quelle che salvi nella pagina |
+
+La chat non è sul sito online perché chi apre il link userebbe l'abbonamento di chi l'ha pubblicata. [Anthropic lo vieta](https://code.claude.com/docs/en/legal-and-compliance).
+
+Per il primo modo l'app è un server MCP, cioè uno strumento che un assistente AI può usare da solo.
 Bastano un comando o un indirizzo:
 
 ```bash
@@ -161,7 +173,8 @@ Poi chiedi:
 
 > Usa il server MCP Analisi Preventivi. Confronta i tre preventivi di Concessionario Aurelia, dimmi il costo vero di ognuno con la fonte di ogni numero e scrivimi la mail di conferma per il fornitore giusto.
 
-L'assistente scrive la mail. I numeri glieli dà l'app, e sono gli stessi che vedi nella pagina.
+L'assistente scrive la mail. I numeri glieli dà l'app, e con le regole di partenza sono gli stessi che vedi nella pagina.
+I dati del conto passano dal server dell'app, che non li salva.
 
 | Strumento | Cosa fa |
 |---|---|
@@ -171,9 +184,9 @@ L'assistente scrive la mail. I numeri glieli dà l'app, e sono gli stessi che ve
 
 Sono tutti in sola lettura.
 
-**Da claude.ai:** apri **Impostazioni → Connettori → Aggiungi connettore personalizzato** e incolla `https://analisi-preventivi.netlify.app/mcp`.
+**Da claude.ai:** apri i [connettori](https://claude.ai/customize/connectors), aggiungine uno personalizzato e incolla `https://analisi-preventivi.netlify.app/mcp`. Non serve un login.
 
-**Con la tua copia sul computer:** usa `http://localhost:8787/mcp` al posto dell'indirizzo online.
+**Con la tua copia sul computer:** in Claude Code e Codex puoi usare `http://localhost:8787/mcp`. Nei connettori di claude.ai no: [si collegano da internet](https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp) e non raggiungono il tuo computer.
 
 <details>
 <summary><b>Serve un abbonamento a Claude?</b></summary>
@@ -248,7 +261,24 @@ Sotto 50.000 € di costo vero approva il responsabile acquisti. Da 50.000 € i
 
 ## Mettici le tue regole
 
-Le regole e i dati di esempio sono file che si aprono con Excel, nella cartella [`dati`](dati):
+### Dalla pagina
+
+Premi **Regole usate**, cambia i valori e salva. Le schede si aggiornano subito.
+
+| Regola | Di partenza |
+|---|---:|
+| Quota massima di ordini in ritardo | 20% |
+| Giorni di tolleranza | 5 |
+| Soglia di firma | 50.000 € |
+| Peso di un pezzo | 2.400 g |
+
+- Restano salvate nel tuo browser, e il pulsante diventa **Regole modificate** così non te ne dimentichi. Un clic riporta a quelle di partenza.
+- Le usa anche l'agente. Un ordine preparato prima del cambio non si può più approvare: va rifatto.
+- Se con un valore il conto non si può fare, l'app lo dice e non salva.
+
+### Per tutti quelli che aprono la tua copia
+
+Le regole di partenza e i dati di esempio sono file che si aprono con Excel, nella cartella [`dati`](dati):
 
 | File | Cosa contiene |
 |---|---|

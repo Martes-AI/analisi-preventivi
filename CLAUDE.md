@@ -24,6 +24,8 @@ Le due pagine sono lo stesso `index.html`: `public/js/pagine.js` sceglie la sezi
 - Se un campo di un PDF non si legge con certezza, si apre il modulo da compilare a mano. Mai riempirlo a caso.
 - Niente pulsante «Accedi con Claude». Il login si fa con `claude auth login`, fuori dall'app. Online la pagina spiega solo come farlo.
 - Il server locale ascolta solo su `127.0.0.1`. Non va mai aperto alla rete: chi lo raggiunge userebbe il Claude di chi l'ha avviato.
+- Le regole cambiate nella pagina stanno solo nel browser (`regole-v1`) e passano dal controllo del motore. Le usano le schede e l'agente. Il server MCP usa sempre `dati/regole.csv`.
+- Nei connettori di claude.ai si dà sempre l'indirizzo online: da lì `localhost` non si raggiunge.
 - Se cambia una funzione o chi può usarla, nella stessa modifica si aggiornano `README.md`, `README.en.md` e la cartella `brain/`.
 
 ## Comandi

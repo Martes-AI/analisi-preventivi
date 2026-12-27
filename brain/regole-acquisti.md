@@ -9,4 +9,15 @@
 7. **Sotto 50.000 € approva il responsabile acquisti.** Da 50.000 € in su serve la direzione. Conta il costo vero.
 8. **Un fornitore senza storico si segnala.** Zero ritardi conosciuti non vuol dire che sia puntuale.
 
-I valori usati dall'app stanno in [`dati/regole.csv`](../dati/regole.csv).
+## Dove stanno i valori
+
+I valori scritti qui sopra sono quelli di partenza e stanno in [`dati/regole.csv`](../dati/regole.csv).
+
+Nell'app ogni persona può cambiarne quattro con il pulsante **Regole usate**: quota di ritardi, giorni di tolleranza, soglia di firma e peso di un pezzo.
+
+- Le modifiche valgono solo nel browser di chi le salva. Un collega continua a vedere le sue.
+- Le schede e l'agente della chat usano le regole salvate. Il collegamento MCP usa sempre quelle di partenza.
+- Se cambiano le regole, un ordine preparato prima e non ancora approvato si rifà.
+- Se i valori della pagina sono diversi da quelli di questo file, si dice alla persona quali si stanno usando.
+
+Per cambiare una regola a tutta l'azienda si modificano il file CSV e questa pagina, insieme.

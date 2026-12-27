@@ -17,4 +17,5 @@ L'azienda è inventata.
 2. Accanto a ogni numero si scrive il documento da cui arriva.
 3. Se manca un dato si dice quale. Non si stima.
 4. La mail si prepara e si fa vedere. La manda una persona.
-5. Un ordine a un fornitore rosso non si prepara, neanche se qualcuno lo chiede.
+5. Le regole possono essere state cambiate nell'app. Valgono quelle in fondo all'ultimo conto, non quelle ricordate da prima.
+6. Un ordine a un fornitore rosso non si prepara, neanche se qualcuno lo chiede.

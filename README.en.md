@@ -75,7 +75,12 @@ When you use the chat, the data read from the quotes goes to Claude under your a
 
 ## Connect it to Claude or Codex
 
-The app is also an MCP server, with three read-only tools.
+There are two ways to use the app with Claude. Both use your own account.
+
+- **From Claude, over MCP.** You stay in Claude's chat. Claude sends the figures to the app, gets the results with their sources, and answers you. It always uses the default rules, and the figures go through the app's server, which does not store them.
+- **From the app, on localhost.** The [chat next to the cards](#chat-with-the-agent) uses Claude Code on your computer. It is not on the public site because visitors would be spending the publisher's subscription, and [Anthropic forbids that](https://code.claude.com/docs/en/legal-and-compliance).
+
+For the first one, the app is an MCP server with three read-only tools.
 
 ```bash
 claude mcp add --transport http analisi-preventivi https://analisi-preventivi.netlify.app/mcp
@@ -100,6 +105,8 @@ real cost = price + shipping + tooling + average rush costs per order
 
 A supplier is red when more than 20% of its orders arrive over 5 days late.
 Green is the lowest real cost among the others.
+
+Press **Regole usate** to change these rules. They are saved in your browser, and both the cards and the agent use them.
 
 It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
 

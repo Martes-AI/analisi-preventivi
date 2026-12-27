@@ -14,4 +14,6 @@
 | **Collo di bottiglia** | Il passaggio che tiene ferma la pratica più a lungo |
 | **Ore d'ufficio** | L'unità di misura del calcolatore. Una giornata vale 8 ore |
 | **Interruttore** | Un cambiamento da provare nel calcolatore, per esempio togliere una firma |
+| **Regole di partenza** | I valori scritti in `dati/regole.csv`, prima che una persona li cambi nell'app |
+| **MCP** | Il collegamento con cui Claude o Codex chiedono i conti all'app dalla loro chat |
 | **Agente** | La chat accanto alle schede: apre i documenti, chiede i conti al motore e prepara la mail |
