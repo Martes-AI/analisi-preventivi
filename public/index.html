@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Analisi Preventivi: il costo vero, con la fonte di ogni numero</title>
   <meta name="description" content="Trascina i preventivi e vedi quanto costano davvero, con la fonte di ogni numero. Poi scopri dove si perde tempo in un processo. Gratis, codice aperto.">
+  <script src="/js/tema.js"></script>
   <link rel="icon" href="/icona.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/newsreader-300-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/fonts/fonts.css">
@@ -19,6 +20,14 @@
       <a href="#calcolatore">Calcolatore</a>
     </nav>
     <a class="codice" href="https://github.com/Martes-AI/analisi-preventivi">Codice</a>
+    <div class="tema" role="group" aria-label="Tema">
+      <button type="button" data-scegli-tema="chiaro" aria-label="Tema chiaro" title="Tema chiaro" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>
+      </button>
+      <button type="button" data-scegli-tema="scuro" aria-label="Tema scuro" title="Tema scuro" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.6A8.3 8.3 0 0 1 9.4 4a8.3 8.3 0 1 0 10.6 10.6z"/></svg>
+      </button>
+    </div>
   </header>
 
   <main>
@@ -105,9 +114,9 @@
 
       <div class="modifica">
         <h2>I passaggi</h2>
-        <p>Cambiali con quelli di un tuo processo. Tempi in minuti: una giornata d’ufficio sono 480.</p>
+        <p>Cambiali con quelli di un tuo processo: se accendi l’interruttore di una riga, le sue ore passano da «oggi» a «dopo» (una giornata d’ufficio sono 8 ore).</p>
         <table id="passaggi">
-          <thead><tr><th scope="col">Passaggio</th><th scope="col">Tipo</th><th scope="col">Oggi</th><th scope="col">Dopo</th><th scope="col">Interruttore</th><th scope="col"><span class="nascosto">Togli</span></th></tr></thead>
+          <thead><tr><th scope="col">Passaggio</th><th scope="col">Tipo</th><th scope="col">Ore d’ufficio oggi</th><th scope="col">Ore dopo l’interruttore</th><th scope="col">Quale interruttore</th><th scope="col"><span class="nascosto">Togli</span></th></tr></thead>
           <tbody></tbody>
         </table>
         <div class="azioni">

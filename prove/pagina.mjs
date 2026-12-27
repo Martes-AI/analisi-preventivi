@@ -72,6 +72,14 @@ async function senzaScorrimento(p, dove) {
   assert.ok(sta, `${dove}: la pagina scorre di lato`);
 }
 
+/** Nessun campo o menu dei passaggi con il testo tagliato. */
+async function nienteTagliato(p, dove) {
+  const tagliati = await p.$$eval('#passaggi input, #passaggi select, .scelta-interruttore', (l) => l
+    .filter((x) => !x.matches('.scelta-interruttore select') && (x.scrollWidth > x.clientWidth + 1 || x.scrollHeight > x.clientHeight + 1))
+    .map((x) => x.value ?? x.textContent));
+  assert.deepEqual(tagliati, [], `${dove}: testo tagliato`);
+}
+
 const prove = {
   async 'trascino i tre PDF: costo vero, semaforo e fonti'() {
     const p = await apri();
@@ -131,14 +139,114 @@ const prove = {
     await p.click('#aggiungi');
     assert.equal(await p.textContent('#totale'), '27 h');
     await p.fill(minuti, 'tanto');
-    assert.match(await p.textContent('#tempi-errore'), /numero intero/);
-    await p.fill(minuti, '90');
+    assert.match(await p.textContent('#tempi-errore'), /Scrivi il tempo in ore/);
+    assert.equal(await p.getAttribute(minuti, 'aria-invalid'), 'true');
+    assert.equal(await p.textContent('#totale'), '27 h', 'un tempo scritto male ha cambiato il totale');
+    await p.fill(minuti, '1,5');
     assert.equal(await p.textContent('#totale'), '28 h');
     await p.reload();
     await p.waitForSelector('body[data-pronta]');
     assert.equal(await p.textContent('#totale'), '28 h', 'le modifiche non sono rimaste');
     await p.click('#azzera');
     assert.equal(await p.textContent('#totale'), '26 h 30');
+    return p;
+  },
+
+  async 'i tempi si scrivono in ore, con i minuti accanto'() {
+    const p = await apri('#calcolatore');
+    const campi = (colonna) => p.$$eval(`#passaggi tbody td:nth-child(${colonna}) input`, (l) => l.map((x) => x.value));
+    assert.deepEqual(await campi(3), ['0,5', '0,75', '0,5', '0,75', '8', '16']);
+    assert.deepEqual(await campi(4), ['5 min', '5 min', '5 min', '0,25', '3', '0']);
+    const riga = '#passaggi tbody tr:first-child';
+    const oggi = `${riga} td:nth-child(3)`;
+    assert.equal(await p.textContent(`${oggi} small`), '(30 min)');
+    assert.equal(await p.textContent(`${riga} td:nth-child(4) small`), '', 'i minuti sono scritti due volte');
+
+    // Ogni forma diventa minuti interi; uscendo dal campo si riscrive nel modo più chiaro.
+    for (const [scritto, equivalente, riscritto, totale] of [
+      ['2,5', '(150 min)', '2,5', '28 h 30'], ['1.5', '(90 min)', '1,5', '27 h 30'], ['1 h 40', '(100 min)', '1 h 40', '27 h 40'],
+      ['90 min', '', '1,5', '27 h 30'], ['10 min', '', '10 min', '26 h 10'], ['0,08', '(5 min)', '5 min', '26 h 05'],
+    ]) {
+      await p.locator(`${oggi} input`).press('ControlOrMeta+a');
+      await p.locator(`${oggi} input`).pressSequentially(scritto);
+      assert.equal(await p.textContent(`${oggi} small`), equivalente, scritto);
+      assert.equal(await p.textContent('#totale'), totale, scritto);
+      await p.locator(`${oggi} input`).press('Tab');
+      assert.equal(await p.inputValue(`${oggi} input`), riscritto, scritto);
+    }
+    for (const male of ['', '1.000', '-1', '1 h 75', '9999']) {
+      await p.fill(`${oggi} input`, male);
+      assert.equal(await p.getAttribute(`${oggi} input`, 'aria-invalid'), 'true', male);
+      assert.match(await p.textContent('#tempi-errore'), /ore/, male);
+    }
+    await p.fill(`${oggi} input`, '0,5');
+
+    // Il nome dell’interruttore si legge in tabella e segue chi lo rinomina.
+    const nome = `${riga} .scelta-interruttore > span`;
+    assert.equal(await p.textContent(nome), 'Collega regole e storico');
+    await p.selectOption(`${riga} td:nth-child(5) select`, '3');
+    assert.equal(await p.textContent(nome), 'Togli la firma sotto i 50.000 euro');
+    await p.click('text=Rinomina gli interruttori');
+    await p.fill('#nomi-interruttori label:nth-child(3) input', 'Firma digitale');
+    assert.equal(await p.textContent(nome), 'Firma digitale');
+    await p.selectOption(`${riga} td:nth-child(2) select`, 'attesa');
+    assert.equal(await p.getAttribute(`${riga} .scelta-tipo`, 'data-tipo'), 'attesa');
+    await p.click('#azzera');
+    await foto(p, 'calcolatore-tabella', { fullPage: true });
+    await p.setViewportSize({ width: 1100, height: 800 });
+    await senzaScorrimento(p, 'calcolatore a 1100');
+    await nienteTagliato(p, 'calcolatore a 1100');
+    await foto(p, 'calcolatore-1100', { fullPage: true });
+    // La larghezza più stretta in cui resta una tabella.
+    await p.setViewportSize({ width: 1081, height: 800 });
+    await nienteTagliato(p, 'calcolatore a 1081');
+    return p;
+  },
+
+  async 'un processo salvato in minuti si legge ancora'() {
+    const p = await apri('#calcolatore');
+    await p.evaluate(() => localStorage.setItem('calcolatore-v1', JSON.stringify({
+      passaggi: [{ nome: 'Il mio passaggio', tipo: 'attesa', minuti_prima: 100, minuti_dopo: 45, interruttore: 1 }],
+      interruttori: ['Uno', 'Due', 'Tre'],
+    })));
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    assert.equal(await p.textContent('#totale'), '1 h 40');
+    assert.equal(await p.inputValue('#passaggi td:nth-child(3) input'), '1 h 40');
+    assert.equal(await p.inputValue('#passaggi td:nth-child(4) input'), '0,75');
+    assert.equal(await p.textContent('.scelta-interruttore > span'), 'Uno');
+    return p;
+  },
+
+  async 'il tema si sceglie, resta e vince sul sistema'() {
+    const p = await apri('#calcolatore', { colorScheme: 'dark' });
+    const fondo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    const premuto = () => p.$$eval('.tema button', (l) => l.map((b) => b.getAttribute('aria-pressed')));
+    const [CHIARO, SCURO] = ['rgb(250, 250, 248)', 'rgb(21, 24, 22)'];
+    assert.equal(await fondo(), SCURO, 'senza scelta segue il sistema');
+    assert.deepEqual(await premuto(), ['false', 'true']);
+    await p.emulateMedia({ colorScheme: 'light' });
+    await p.waitForSelector('[data-scegli-tema=chiaro][aria-pressed=true]');
+    assert.equal(await fondo(), CHIARO);
+    await p.click('[aria-label="Tema scuro"]');
+    for (const sistema of ['light', 'dark']) {
+      await p.emulateMedia({ colorScheme: sistema });
+      await p.reload();
+      await p.waitForSelector('body[data-pronta]');
+      assert.equal(await fondo(), SCURO, `scuro scelto, sistema ${sistema}`);
+    }
+    await p.click('[aria-label="Tema chiaro"]');
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    assert.equal(await fondo(), CHIARO, 'chiaro scelto con il sistema scuro');
+    assert.deepEqual(await premuto(), ['true', 'false']);
+    // Il tema è già giusto prima che il CSS e il resto della pagina arrivino.
+    await p.route('**/stile.css', async (r) => {
+      assert.equal(await p.evaluate(() => document.documentElement.dataset.tema), 'chiaro');
+      await r.continue();
+    });
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
     return p;
   },
 
@@ -190,7 +298,11 @@ const prove = {
     await p.reload();
     await p.waitForSelector('body[data-pronta]');
     assert.equal(await p.evaluate(() => scrollY), 0, 'aprendo il link diretto il menu resta nascosto');
+    await nienteTagliato(p, 'calcolatore a 360');
     await foto(p, 'telefono-calcolatore', { fullPage: true });
+    await p.click('[aria-label="Tema chiaro"]');
+    await senzaScorrimento(p, 'calcolatore chiaro a 360');
+    await foto(p, 'telefono-calcolatore-chiaro', { fullPage: true });
     return p;
   },
 
@@ -207,6 +319,12 @@ const prove = {
     ]);
     assert.equal(await p.textContent('.agente'), 'Conviene Fornitore B: 41.200 €.');
     await foto(p, 'chat');
+    // Con la chat accanto le schede sono strette: a nessuna larghezza le frecce devono uscire dal margine.
+    for (const width of [1081, 1100, 1280, 1440]) {
+      await p.setViewportSize({ width, height: 900 });
+      const fuori = await p.$$eval('.voci li', (l) => Math.max(...l.map((li) => li.lastElementChild.getBoundingClientRect().right - li.getBoundingClientRect().right)));
+      assert.ok(fuori <= 8.5, `a ${width} px una freccia esce di ${fuori} px`);
+    }
     await p.click('.passi button');
     assert.match(await p.textContent('#fonte'), /1\.600 € per ogni codice/);
     await p.keyboard.press('Escape');
