@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="#provala-sul-tuo-computer"><b>Provala</b></a> ·
+  <a href="https://analisi-preventivi.netlify.app"><b>Prova l'app online</b></a> ·
   <a href="#collegala-a-claude-o-codex"><b>Collegala a Claude</b></a> ·
   <a href="#come-sono-fatti-i-conti"><b>I conti</b></a> ·
   <a href="#mettici-le-tue-regole"><b>Le tue regole</b></a> ·
@@ -55,9 +55,11 @@ Nell'esempio una pratica dura 26 ore e 30, e per 24 ore nessuno ci sta lavorando
 
 Puoi cambiare i passaggi con quelli di un tuo processo. Restano salvati nel tuo browser.
 
-## Provala sul tuo computer
+## Provala
 
-Serve solo [Node.js](https://nodejs.org) 20 o più recente. Non c'è niente da installare.
+Online: **<https://analisi-preventivi.netlify.app>**
+
+Sul tuo computer serve solo [Node.js](https://nodejs.org) 20 o più recente. Non c'è niente da installare.
 
 ```bash
 git clone https://github.com/Martes-AI/analisi-preventivi.git
@@ -70,14 +72,14 @@ Apri <http://localhost:8787> e trascina i tre preventivi che trovi in `public/do
 ## Collegala a Claude o Codex
 
 L'app è anche un server MCP, cioè uno strumento che un assistente AI può usare da solo.
-Con il server acceso sul tuo computer:
+Bastano un comando o un indirizzo:
 
 ```bash
 # Claude Code
-claude mcp add --transport http analisi-preventivi http://localhost:8787/mcp
+claude mcp add --transport http analisi-preventivi https://analisi-preventivi.netlify.app/mcp
 
 # Codex
-codex mcp add analisi_preventivi --url http://localhost:8787/mcp
+codex mcp add analisi_preventivi --url https://analisi-preventivi.netlify.app/mcp
 ```
 
 Poi chiedi:
@@ -93,7 +95,10 @@ L'assistente scrive la mail. I numeri glieli dà l'app, e sono gli stessi che ve
 | `calcola_collo_di_bottiglia` | Lavoro, attesa e passaggio più lungo di un processo |
 
 Sono tutti in sola lettura.
-Per usarla da claude.ai o dal telefono serve un indirizzo pubblico: vedi [Mettila online](#mettila-online).
+
+**Da claude.ai:** apri **Impostazioni → Connettori → Aggiungi connettore personalizzato** e incolla `https://analisi-preventivi.netlify.app/mcp`.
+
+**Con la tua copia sul computer:** usa `http://localhost:8787/mcp` al posto dell'indirizzo online.
 
 <details>
 <summary><b>Serve un abbonamento a Claude?</b></summary>
@@ -176,12 +181,12 @@ La cartella [`brain`](brain) contiene le stesse regole scritte in italiano, per 
 - Non legge scansioni e foto.
 - Non manda mail e ordini.
 
-## Mettila online
+## Metti online la tua copia
 
 [![Pubblica su Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Martes-AI/analisi-preventivi)
 
 Funziona con il piano gratuito di Netlify. Non ci sono variabili da impostare e niente da compilare.
-Poi in Claude apri **Impostazioni → Connettori → Aggiungi connettore personalizzato** e incolla `https://IL-TUO-SITO.netlify.app/mcp`.
+Sugli account nuovi il sito nasce privato: per farlo vedere agli altri premi **Make public** nella pagina del progetto.
 
 ## Per chi sviluppa
 

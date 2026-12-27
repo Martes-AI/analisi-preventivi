@@ -8,7 +8,7 @@
   Then find out where time gets stuck in a process. Free, open source, no keys to set up.
 </p>
 
-<p align="center"><a href="README.md"><b>Italiano</b></a></p>
+<p align="center"><a href="https://analisi-preventivi.netlify.app"><b>Try it online</b></a> · <a href="README.md"><b>Italiano</b></a></p>
 
 ![Three quotes dropped on the page: the real cost of each one, a traffic light and the source one click away](immagini/analisi.gif)
 
@@ -38,7 +38,7 @@ Shipping and tooling are in the general terms of sale, rush costs are in the del
 The second tab splits a process into work and waiting.
 In the example a purchase takes 26.5 office hours, and for 24 of them nobody is working on it.
 
-## Run it
+## Run it on your computer
 
 You only need [Node.js](https://nodejs.org) 20 or later. There is nothing to install.
 
@@ -55,8 +55,8 @@ Open <http://localhost:8787> and drop in the three quotes from `public/documenti
 The app is also an MCP server, with three read-only tools.
 
 ```bash
-claude mcp add --transport http analisi-preventivi http://localhost:8787/mcp
-codex mcp add analisi_preventivi --url http://localhost:8787/mcp
+claude mcp add --transport http analisi-preventivi https://analisi-preventivi.netlify.app/mcp
+codex mcp add analisi_preventivi --url https://analisi-preventivi.netlify.app/mcp
 ```
 
 Then ask:
@@ -80,11 +80,12 @@ Green is the lowest real cost among the others.
 
 It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
 
-## Put it online
+## Put your own copy online
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Martes-AI/analisi-preventivi)
 
 It fits Netlify's free plan, with no variables to set and nothing to compile.
+On new accounts the site starts private: press **Make public** on the project page to share it.
 
 ## Development
 

@@ -28,6 +28,17 @@ La seconda separa il lavoro dall'attesa in un processo.
 `public/motore.wasm` sta nel repo, così la pubblicazione non compila niente.
 Va rifatto e salvato insieme alla modifica che lo cambia.
 
+## Pubblicazione
+
+L'app è su <https://analisi-preventivi.netlify.app>.
+Si pubblica solo a prove passate, perché ogni pubblicazione consuma crediti del piano gratuito.
+
+```bash
+netlify deploy --prod --no-build --dir public --functions netlify/functions
+```
+
+Servono `NETLIFY_AUTH_TOKEN` e `NETLIFY_SITE_ID` nell'ambiente. Non si scrivono mai in un file del repo.
+
 ## Prima di ogni commit
 
 1. `bash strumenti/costruisci-wasm.sh`
