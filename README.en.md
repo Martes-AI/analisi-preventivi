@@ -50,6 +50,23 @@ node strumenti/server.mjs
 
 Open <http://localhost:8787> and drop in the three quotes from `public/documenti`.
 
+## Chat with the agent
+
+Next to the cards there is an agent. Type «Occupatene tu» ("take care of it") and it reads the quotes, opens the supplier terms, delivery history, courier rates and purchasing rules, asks the engine for the real cost, and drafts the order email for a person to approve.
+
+![The three supplier cards with the agent chat beside them](immagini/chat.png)
+
+**The chat only runs on your own computer, with your own Claude.** You need [Claude Code](https://code.claude.com/docs/en/setup) and a paid plan:
+
+```bash
+claude auth login            # you sign in with Claude, not with this app
+node strumenti/server.mjs    # then open http://localhost:8787
+```
+
+The online version has no chat, so nobody can use someone else's subscription.
+The agent has four tools and no others: it cannot see your files, go online or send email. An order to a red supplier is blocked in code.
+When you use the chat, the data read from the quotes goes to Claude under your account.
+
 ## Connect it to Claude or Codex
 
 The app is also an MCP server, with three read-only tools.

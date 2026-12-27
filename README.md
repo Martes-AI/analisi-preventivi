@@ -69,6 +69,46 @@ node strumenti/server.mjs
 
 Apri <http://localhost:8787> e trascina i tre preventivi che trovi in `public/documenti`.
 
+## La chat con l'agente
+
+Accanto alle schede c'è un agente. Gli scrivi «Occupatene tu» e lui:
+
+1. legge i preventivi che hai caricato;
+2. va a prendere quello che manca: condizioni generali, storico delle consegne, tariffe dei corrieri, regole;
+3. fa calcolare il costo vero al motore;
+4. prepara la mail d'ordine e aspetta che una persona la approvi.
+
+Poi puoi chiedergli «E se A ci toglie l'attrezzaggio?»: rifà i conti e le schede cambiano.
+
+<p align="center"><img src="immagini/chat.png" alt="Le schede dei tre fornitori con accanto la chat: l'agente ha aperto i documenti, fatto i conti e preparato l'ordine per il Fornitore B" width="100%"></p>
+
+**La chat gira solo sul tuo computer, con il tuo Claude.** Serve [Claude Code](https://code.claude.com/docs/en/setup) con un piano a pagamento:
+
+```bash
+claude auth login            # si apre il browser: il login lo fai con Claude, non con questa app
+node strumenti/server.mjs    # poi apri http://localhost:8787
+```
+
+Nella versione online la chat non c'è, così nessuno usa l'abbonamento di un altro.
+
+| Cosa può fare | Cosa non può fare |
+|---|---|
+| Leggere i preventivi caricati e i documenti dell'app | Vedere altri file del computer o andare in rete |
+| Far rifare i conti al motore | Calcolare da solo: un importo che non arriva dai conti viene segnalato |
+| Mettere a schermo una bozza di mail | Inviarla, o preparare un ordine a un fornitore rosso |
+
+I divieti stanno nel [codice degli strumenti](strumenti/agente/attrezzi.mjs), non solo nelle [istruzioni all'agente](strumenti/agente/istruzioni.md).
+Quando usi la chat, i dati letti dai preventivi vanno a Claude con il tuo account. I file PDF restano nel browser.
+
+<details>
+<summary><b>E per usarla in un ufficio?</b></summary>
+<br>
+
+Un abbonamento Claude è personale: ogni collega avvia l'app sul suo computer con il proprio account.
+Per un'app condivisa servono un server vostro, accessi per persona e una chiave API aziendale di [Claude Console](https://platform.claude.com), che si paga a consumo.
+
+</details>
+
 ## Collegala a Claude o Codex
 
 L'app è anche un server MCP, cioè uno strumento che un assistente AI può usare da solo.
@@ -125,7 +165,7 @@ flowchart LR
     m1 -.-|stesso file| m2
 ```
 
-- **I PDF non escono dal browser.** La pagina li legge sul tuo computer. Una prova automatica controlla che durante l'analisi non parta nessun invio.
+- **I PDF non escono dal browser.** La pagina li legge sul tuo computer. Solo se usi la chat, i dati letti vanno al tuo Claude. Una prova automatica controlla che durante l'analisi non parta nessun invio.
 - **Nessun numero viene da un modello di AI.** I conti li fa codice scritto e testato, con importi in centesimi interi.
 - **Ogni voce ha la sua fonte.** Un clic apre il documento sulla riga giusta.
 - **Un motore solo.** La pagina e il server usano lo stesso file `motore.wasm`, quindi danno gli stessi risultati.
@@ -224,6 +264,7 @@ crates/mcp            il server MCP
 crates/ponte          l'unica porta tra Rust e JavaScript, con i test sui numeri attesi
 netlify/functions     la funzione che risponde a /mcp
 public                la pagina: HTML, CSS e JavaScript senza framework
+strumenti/agente      la chat: istruzioni, strumenti e collegamento a Claude Code, solo in locale
 strumenti             avvio, compilazione, PDF di prova, immagini di questo README
 ```
 

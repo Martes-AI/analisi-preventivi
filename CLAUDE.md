@@ -1,6 +1,6 @@
 # Analisi Preventivi
 
-Mini app con due schede e un server MCP.
+Mini app con due schede, un server MCP e una chat con un agente che gira solo in locale.
 La prima scheda calcola il costo vero di un preventivo e mostra la fonte di ogni numero.
 La seconda separa il lavoro dall'attesa in un processo.
 
@@ -10,17 +10,20 @@ La seconda separa il lavoro dall'attesa in un processo.
 - `crates/motore` contiene solo conti: niente rete, niente file, niente MCP.
 - I soldi sono interi in centesimi.
 - Nessuna chiave o password nel repo e nell'app. Non ne serve nessuna.
+- La chat usa il Claude Code di chi avvia l'app sul suo computer. Non va mai pubblicata online e non si mette mai un token su Netlify: [le regole di Anthropic](https://code.claude.com/docs/en/legal-and-compliance) vietano di far passare altri utenti da un abbonamento.
+- I limiti dell'agente (niente invii, niente ordini a un rosso, niente importi inventati) stanno nel codice di `strumenti/agente/attrezzi.mjs`. Le istruzioni in `istruzioni.md` da sole non bastano.
 - Nessun nome, prezzo o documento di un'azienda vera. Concessionario Aurelia e i tre fornitori sono inventati.
-- I PDF trascinati nella pagina restano nel browser: nessuna richiesta deve portarli al server.
+- I PDF trascinati nella pagina restano nel browser: nessuna richiesta deve portarli al server. Solo la chat, quando la si usa, manda al Claude dell'utente i dati letti.
 - Se un campo di un PDF non si legge con certezza, si apre il modulo da compilare a mano. Mai riempirlo a caso.
-- Niente login Claude dentro l'app. Claude si collega da fuori, con il server MCP.
+- Niente pulsante «Accedi con Claude». Il login si fa con `claude auth login`, fuori dall'app.
 
 ## Comandi
 
 | Cosa | Comando |
 |---|---|
 | Avvio in locale | `node strumenti/server.mjs` |
-| Test | `npm test` |
+| Avvio senza la chat | `CHAT=no node strumenti/server.mjs` |
+| Test | `npm test` (la chat usa un Claude finto: nessun account e nessun costo) |
 | Rifare il WebAssembly dopo una modifica a `crates/` o `dati/` | `bash strumenti/costruisci-wasm.sh` |
 | Rifare il testo delle fonti dopo una modifica ai PDF | `bash strumenti/genera-testi.sh` |
 | Rifare le immagini del README | `node strumenti/immagini-readme.mjs` |
