@@ -46,7 +46,7 @@ try {
   const demo = chiedi({ op: 'demo' });
   preparaAnalisi(chiedi, demo);
   preparaCalcolatore(chiedi, demo);
-  await preparaChat();
+  await preparaChat().catch(console.error); // senza chat, il resto funziona lo stesso
   document.body.dataset.pronta = '';
 } catch (errore) {
   console.error(errore);
