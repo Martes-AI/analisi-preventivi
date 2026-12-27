@@ -8,6 +8,12 @@
   node_bundler = "esbuild"
   included_files = ["public/motore.wasm"]
 
+# Il calcolatore ha il suo indirizzo, ma il file è lo stesso.
+[[redirects]]
+  from = "/calcolatore"
+  to = "/index.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

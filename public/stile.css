@@ -163,6 +163,7 @@ body:has(.con-chat) > :is(header, main, footer) { max-width: 1560px; }
 #ipotesi .testo { padding: 0; }
 .supposta { color: var(--green); font-style: italic; }
 #chat-altrove { margin-top: 0; border-top: 0; }
+html[data-pagina=calcolatore] #analisi { display: none; }
 
 /* Scheda 2 */
 #calcolatore { padding-block: clamp(20px, 4vh, 44px) 56px; }

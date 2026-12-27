@@ -30,7 +30,8 @@ createServer(async (req, res) => {
     res.writeHead(r.status, Object.fromEntries(r.headers));
     return res.end(Buffer.from(await r.arrayBuffer()));
   }
-  const file = join('public', normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
+  const pagina = ['/', '/calcolatore', '/calcolatore/'].includes(url.pathname);
+  const file = join('public', pagina ? 'index.html' : normalize(decodeURIComponent(url.pathname)));
   try {
     const corpo = await readFile(file);
     res.writeHead(200, { 'content-type': tipi[extname(file)] ?? 'application/octet-stream', 'content-security-policy': csp });

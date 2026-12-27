@@ -2,6 +2,7 @@
 
 import { $, el, euro, leggiNumero } from './dom.js';
 import { aggiungiDocumento, apriFonte, titoloDi, togliDocumento } from './fonti.js';
+import { vai } from './pagine.js';
 
 let chiedi;
 let demo;
@@ -213,7 +214,7 @@ function preparaTrascinamento() {
     e.preventDefault();
     dentro = 0;
     zona.classList.remove('sopra');
-    location.hash = 'analisi';
+    vai('/');
     carica([...e.dataTransfer.files]);
   });
 }

@@ -3,17 +3,7 @@ import { preparaCalcolatore } from './calcolatore.js';
 import { preparaChat } from './chat.js';
 import { $ } from './dom.js';
 import { creaMotore } from './motore.js';
-
-const SCHEDE = ['analisi', 'calcolatore'];
-
-function mostraScheda() {
-  const attiva = SCHEDE.includes(location.hash.slice(1)) ? location.hash.slice(1) : SCHEDE[0];
-  for (const nome of SCHEDE) {
-    $(`#${nome}`).hidden = nome !== attiva;
-    $(`nav a[href="#${nome}"]`).toggleAttribute('aria-current', nome === attiva);
-  }
-  scrollTo(0, 0);
-}
+import { preparaPagine } from './pagine.js';
 
 for (const dialogo of document.querySelectorAll('dialog')) {
   dialogo.addEventListener('click', (e) => {
@@ -36,8 +26,7 @@ for (const b of document.querySelectorAll('[data-copia]')) {
   });
 }
 
-addEventListener('hashchange', mostraScheda);
-mostraScheda();
+preparaPagine();
 
 try {
   const wasm = await fetch('/motore.wasm');

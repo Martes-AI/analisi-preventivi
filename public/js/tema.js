@@ -4,6 +4,8 @@
   const CHIAVE = 'tema';
   const TEMI = ['chiaro', 'scuro'];
   const radice = document.documentElement;
+  // Anche la sezione giusta si decide qui: aprendo /calcolatore non si vede prima l'altra.
+  if (/^\/calcolatore\/?$/.test(location.pathname)) radice.dataset.pagina = 'calcolatore';
   const sistema = matchMedia('(prefers-color-scheme: dark)');
   try {
     const salvato = localStorage.getItem(CHIAVE);

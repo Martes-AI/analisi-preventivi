@@ -118,7 +118,7 @@ const prove = {
   },
 
   async 'accendo gli interruttori uno alla volta'() {
-    const p = await apri('#calcolatore');
+    const p = await apri('calcolatore');
     const totale = () => p.textContent('#totale');
     assert.equal(await totale(), '26 h 30');
     await foto(p, 'calcolatore');
@@ -134,7 +134,7 @@ const prove = {
   },
 
   async 'uso il calcolatore con un processo mio'() {
-    const p = await apri('#calcolatore');
+    const p = await apri('calcolatore');
     const minuti = '#passaggi tbody tr:last-child td:nth-child(3) input';
     await p.click('#aggiungi');
     assert.equal(await p.textContent('#totale'), '27 h');
@@ -153,7 +153,7 @@ const prove = {
   },
 
   async 'i tempi si scrivono in ore, con i minuti accanto'() {
-    const p = await apri('#calcolatore');
+    const p = await apri('calcolatore');
     const campi = (colonna) => p.$$eval(`#passaggi tbody td:nth-child(${colonna}) input`, (l) => l.map((x) => x.value));
     assert.deepEqual(await campi(3), ['0,5', '0,75', '0,5', '0,75', '8', '16']);
     assert.deepEqual(await campi(4), ['5 min', '5 min', '5 min', '0,25', '3', '0']);
@@ -204,7 +204,7 @@ const prove = {
   },
 
   async 'un processo salvato in minuti si legge ancora'() {
-    const p = await apri('#calcolatore');
+    const p = await apri('calcolatore');
     await p.evaluate(() => localStorage.setItem('calcolatore-v1', JSON.stringify({
       passaggi: [{ nome: 'Il mio passaggio', tipo: 'attesa', minuti_prima: 100, minuti_dopo: 45, interruttore: 1 }],
       interruttori: ['Uno', 'Due', 'Tre'],
@@ -219,7 +219,7 @@ const prove = {
   },
 
   async 'il tema si sceglie, resta e vince sul sistema'() {
-    const p = await apri('#calcolatore', { colorScheme: 'dark' });
+    const p = await apri('calcolatore', { colorScheme: 'dark' });
     const fondo = () => p.evaluate(() => getComputedStyle(document.body).backgroundColor);
     const premuto = () => p.$$eval('.tema button', (l) => l.map((b) => b.getAttribute('aria-pressed')));
     const [CHIARO, SCURO] = ['rgb(250, 250, 248)', 'rgb(21, 24, 22)'];
@@ -293,7 +293,7 @@ const prove = {
     await caricaTre(p);
     await senzaScorrimento(p, 'schede');
     await foto(p, 'telefono-analisi', { fullPage: true });
-    await p.click('nav a[href="#calcolatore"]');
+    await p.click('nav a[href="/calcolatore"]');
     await senzaScorrimento(p, 'calcolatore');
     await p.reload();
     await p.waitForSelector('body[data-pronta]');
@@ -390,6 +390,23 @@ const prove = {
       const r = await funzione(new Request('https://online.it/api/agente', { method }));
       assert.ok([404, 405].includes(r.status), `online /api/agente risponde ${r.status}`);
     }
+  },
+
+  async 'il calcolatore ha il suo indirizzo e i preventivi restano'() {
+    const p = await apri();
+    await caricaTre(p);
+    await p.click('nav a[href="/calcolatore"]');
+    assert.equal(new URL(p.url()).pathname, '/calcolatore');
+    assert.match(await p.title(), /Calcolatore/);
+    assert.ok(await p.locator('#analisi').isHidden());
+    await p.goBack();
+    assert.equal(await p.locator('.scheda:visible').count(), 3, 'tornando indietro i preventivi sono spariti');
+    await p.goto(`${indirizzo}/#calcolatore`);
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    assert.equal(new URL(p.url()).pathname, '/calcolatore', 'un vecchio link con # non funziona più');
+    assert.equal(await p.textContent('#totale'), '26 h 30');
+    return p;
   },
 
   async 'il motore non può usare rete e file'() {

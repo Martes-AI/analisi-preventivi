@@ -140,7 +140,7 @@ async function gifAnalisi() {
 }
 
 async function gifCalcolatore() {
-  const s = await scena('#calcolatore', 590);
+  const s = await scena('calcolatore', 590);
   await s.vai([1000, 540], 1);
   await s.scatta(1800);
   for (const i of [0, 1, 2]) {
