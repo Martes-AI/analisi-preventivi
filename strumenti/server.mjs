@@ -1,0 +1,34 @@
+// Avvio in locale, senza installare niente: node strumenti/server.mjs
+// Serve public/ con le stesse intestazioni di netlify.toml e la stessa funzione per /mcp e /api.
+
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+process.chdir(fileURLToPath(new URL('..', import.meta.url)));
+const { default: funzione } = await import('../netlify/functions/server.mjs');
+const csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1];
+const tipi = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.wasm': 'application/wasm',
+  '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const porta = Number(process.env.PORT) || 8787;
+
+createServer(async (req, res) => {
+  const url = new URL(req.url, `http://${req.headers.host}`);
+  if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) {
+    const pezzi = [];
+    for await (const p of req) pezzi.push(p);
+    const corpo = ['GET', 'HEAD'].includes(req.method) ? undefined : Buffer.concat(pezzi);
+    const r = await funzione(new Request(url, { method: req.method, headers: req.headers, body: corpo }));
+    res.writeHead(r.status, Object.fromEntries(r.headers));
+    return res.end(Buffer.from(await r.arrayBuffer()));
+  }
+  const file = join('public', normalize(decodeURIComponent(url.pathname === '/' ? '/index.html' : url.pathname)));
+  try {
+    const corpo = await readFile(file);
+    res.writeHead(200, { 'content-type': tipi[extname(file)] ?? 'application/octet-stream', 'content-security-policy': csp });
+    res.end(corpo);
+  } catch {
+    res.writeHead(404).end('Non trovato');
+  }
+}).listen(porta, '127.0.0.1', () => console.log(`http://localhost:${porta}`));

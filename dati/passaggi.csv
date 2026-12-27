@@ -1,0 +1,7 @@
+nome;tipo;minuti_prima;minuti_dopo;interruttore
+Raccogliere i preventivi;lavoro;30;5;2
+Leggere i PDF e scrivere la mail;lavoro;45;5;1
+Controllare lo storico;lavoro;30;5;2
+Scrivere l’ordine;lavoro;45;15;2
+Dato da un altro reparto;attesa;480;180;2
+Firma del responsabile;attesa;960;0;3

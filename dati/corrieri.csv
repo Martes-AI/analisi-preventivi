@@ -1,0 +1,10 @@
+partenza;arrivo;oltre_kg;fino_a_kg;prezzo_euro
+Brescia;Modena;0;1000;980
+Brescia;Modena;1000;2000;1450
+Brescia;Modena;2000;3000;1900
+Reggio Emilia;Modena;0;1000;420
+Reggio Emilia;Modena;1000;2000;640
+Reggio Emilia;Modena;2000;3000;860
+Bologna;Modena;0;1000;510
+Bologna;Modena;1000;2000;760
+Bologna;Modena;2000;3000;990

@@ -1,0 +1,226 @@
+// Scheda 1: i preventivi trascinati nella pagina e il loro costo vero.
+
+import { $, el, euro, leggiNumero } from './dom.js';
+import { aggiungiDocumento, apriFonte, titoloDi, togliDocumento } from './fonti.js';
+
+let chiedi;
+let demo;
+/** Ogni voce ha `preventivo` (letto da un PDF) oppure `manuale` (scritto nel modulo). */
+let offerte = [];
+
+const COLORI = { rosso: 'Rosso', giallo: 'Giallo', verde: 'Verde' };
+const nomeDi = (o) => o.manuale?.fornitore ?? o.preventivo.fornitore;
+const plurale = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
+
+function avvisa(testi) {
+  const lista = [testi].flat().filter(Boolean);
+  $('#avvisi').replaceChildren(...lista.map((t) => el('p', {}, t)));
+}
+
+function confronta(voci) {
+  return chiedi({
+    op: 'confronta',
+    preventivi: voci.filter((o) => o.preventivo).map((o) => o.preventivo),
+    manuali: voci.filter((o) => o.manuale).map((o) => o.manuale),
+  });
+}
+
+/** Aggiunge un'offerta, oppure sostituisce quella dello stesso fornitore. Se il conto non si può fare, non cambia niente. */
+function aggiungi(offerta) {
+  const altre = offerte.filter((o) => nomeDi(o) !== nomeDi(offerta));
+  const nuove = [...altre, offerta].sort((a, b) => nomeDi(a).localeCompare(nomeDi(b), 'it'));
+  const esito = confronta(nuove);
+  offerte = nuove;
+  mostra(esito);
+}
+
+function togli(fornitore) {
+  const via = offerte.find((o) => nomeDi(o) === fornitore) ?? offerte.find((o) => nomeDi(o).startsWith(`${fornitore} `));
+  if (via?.preventivo) togliDocumento(via.preventivo.documento);
+  offerte = offerte.filter((o) => o !== via);
+  mostra(offerte.length ? confronta(offerte) : null);
+}
+
+function voce(etichetta, cent, fonte, seZero) {
+  const valore = cent === 0 && seZero ? seZero : euro(cent);
+  return el('li', {}, el('span', {}, etichetta), fonte
+    ? el('button', { class: 'fonte', type: 'button', title: titoloDi(fonte.documento),
+        'aria-label': `${etichetta}, ${valore}. Apri la fonte: ${titoloDi(fonte.documento)}`,
+        onclick: () => apriFonte(fonte) }, el('span', {}, valore), freccia())
+    : el('span', { class: 'senza-fonte', title: 'Scritto a mano' }, valore));
+}
+
+function freccia() {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 12 12');
+  svg.setAttribute('aria-hidden', 'true');
+  const tratto = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  tratto.setAttribute('d', 'M3 9 9 3M4.2 3H9v4.8');
+  svg.append(tratto);
+  return svg;
+}
+
+function scheda(f, massimo) {
+  const extra = f.costo_vero_cent - f.totale_cent;
+  const barra = el('div', { class: 'barra', 'aria-hidden': 'true' }, el('i', { class: 'carta' }), el('i', { class: 'extra' }));
+  barra.children[0].style.width = `${(f.totale_cent / massimo) * 100}%`;
+  barra.children[1].style.width = `${(extra / massimo) * 100}%`;
+
+  const ritardi = f.ordini
+    ? `${f.in_ritardo ? plurale(f.in_ritardo, 'ordine', 'ordini') : 'Nessun ordine'} in ritardo su ${f.ordini}`
+    : 'Nessuno storico: non è una garanzia che sia puntuale';
+  const consegna = f.consegna_attesa === f.consegna_promessa
+    ? plurale(f.consegna_promessa, 'giorno', 'giorni')
+    : `${f.consegna_promessa} → ${plurale(f.consegna_attesa, 'giorno', 'giorni')}`;
+
+  return el('article', { class: `scheda ${f.semaforo}` },
+    el('header', {}, el('h3', {}, f.fornitore),
+      el('button', { class: 'togli', type: 'button', 'aria-label': `Togli ${f.fornitore}`, onclick: () => togli(f.fornitore) }, '×')),
+    el('p', { class: 'costo' }, euro(f.costo_vero_cent)),
+    el('p', { class: 'semaforo' }, COLORI[f.semaforo]),
+    barra,
+    el('ul', { class: 'voci' },
+      voce('Prezzo', f.totale_cent, f.fonti.prezzo),
+      voce('Trasporto', f.trasporto_cent, f.fonti.trasporto, 'compreso'),
+      voce('Attrezzaggio', f.attrezzaggio_cent, f.fonti.attrezzaggio, 'compreso'),
+      voce('Urgenze per ordine', f.urgenze_cent, f.fonti.storico, f.ordini ? 'nessuna' : 'non si sa')),
+    el('p', { class: 'consegna' }, el('span', {}, 'Consegna'), el('strong', {}, consegna)),
+    el('p', { class: 'ritardi' }, ritardi));
+}
+
+/** Una frase che dice cosa fare, senza parole di troppo. */
+function sintesi({ consigliato, fornitori }) {
+  if (!consigliato) return ['Sono tutti rossi: ', el('em', {}, 'troppi ritardi')];
+  const scelto = fornitori.find((f) => f.fornitore === consigliato);
+  const sullaCarta = fornitori.reduce((a, b) => (b.totale_cent < a.totale_cent ? b : a));
+  if (sullaCarta === scelto || sullaCarta.differenza_cent <= 0) return [`Conviene ${consigliato}`];
+  return [`Conviene ${consigliato}: `, el('em', {}, `${euro(sullaCarta.differenza_cent)} in meno`), ` di ${sullaCarta.fornitore}`];
+}
+
+function mostra(esito) {
+  $('#analisi').classList.toggle('con-risultati', Boolean(esito));
+  $('#risultati').hidden = !esito;
+  if (!esito) return;
+  const massimo = Math.max(...esito.fornitori.map((f) => f.costo_vero_cent));
+  $('#sintesi').replaceChildren(...sintesi(esito));
+  $('#schede').replaceChildren(...esito.fornitori.map((f) => scheda(f, massimo)));
+  const scelto = esito.fornitori.find((f) => f.fornitore === esito.consigliato);
+  $('#approva').hidden = !scelto;
+  if (scelto) $('#approva strong').textContent = scelto.approva;
+}
+
+async function leggiFile(file) {
+  if (file.size > 5_000_000) throw new Error(`${file.name}: al massimo 5 MB.`);
+  const byte = new Uint8Array(await file.arrayBuffer());
+  const letto = chiedi({ op: 'leggi_pdf', documento: file.name }, byte);
+  if (!letto.preventivo) {
+    return { file, manca: `Non ho trovato con certezza: ${letto.mancano.join(', ')}. Scrivili tu.` };
+  }
+  if (!letto.conosciuto) {
+    return { file, preventivo: letto.preventivo,
+      manca: 'Il preventivo si legge, ma di questo fornitore non ho condizioni né storico. Aggiungili tu.' };
+  }
+  aggiungiDocumento({ nome: file.name, titolo: file.name, colonne: [], righe: letto.righe }, URL.createObjectURL(file));
+  aggiungi({ preventivo: letto.preventivo });
+  return null;
+}
+
+async function carica(file) {
+  avvisa([]);
+  const problemi = [];
+  const daScrivere = [];
+  for (const f of file) {
+    try {
+      const resto = await leggiFile(f);
+      if (resto) daScrivere.push(resto);
+    } catch (e) {
+      problemi.push(`${f.name}: ${e.message}`);
+      daScrivere.push({ file: f, manca: 'Non riesco a leggere questo file. Scrivi tu i dati.' });
+    }
+  }
+  if (daScrivere.length > 1) problemi.push(`Da scrivere a mano: ${daScrivere.map((d) => d.file.name).join(', ')}.`);
+  avvisa(problemi);
+  if (daScrivere.length) apriModulo(daScrivere[0]);
+}
+
+function usaEsempi() {
+  avvisa([]);
+  for (const p of demo.preventivi) aggiungi({ preventivo: p });
+}
+
+function apriModulo({ file, preventivo, manca } = {}) {
+  const modulo = $('#modulo form');
+  modulo.reset();
+  $('#modulo-spiega').textContent = manca ? `${file.name}. ${manca}` : 'Scrivi quello che c’è nel preventivo e quello che sai del fornitore.';
+  if (preventivo) {
+    modulo.fornitore.value = preventivo.fornitore;
+    modulo.totale_euro.value = euro(preventivo.totale_cent).replace(' €', '');
+    modulo.consegna_giorni.value = preventivo.consegna_giorni;
+  }
+  $('#modulo-errore').textContent = '';
+  $('#modulo').showModal();
+}
+
+const INTERI = new Set(['consegna_giorni', 'ordini', 'in_ritardo', 'giorni_medi_ritardo']);
+
+/** Il valore di un campo. Vuoto vale zero solo se il campo non è obbligatorio. */
+function valore(modulo, nome) {
+  const campo = modulo[nome];
+  const n = campo.value.trim() === '' && !campo.required ? 0 : leggiNumero(campo.value);
+  if (n === null || (INTERI.has(nome) && !Number.isInteger(n))) {
+    campo.focus();
+    throw new Error(`${campo.labels[0].textContent.trim()}: scrivi un numero, per esempio ${INTERI.has(nome) ? '30' : '39.000'}.`);
+  }
+  return n;
+}
+
+function inviaModulo(evento) {
+  evento.preventDefault();
+  const m = evento.target;
+  try {
+    const n = (nome) => valore(m, nome);
+    const manuale = { fornitore: m.fornitore.value.trim(), totale_euro: n('totale_euro'), consegna_giorni: n('consegna_giorni'),
+      trasporto_euro: n('trasporto_euro'), attrezzaggio_euro: n('attrezzaggio_euro') };
+    const storico = { ordini: n('ordini'), in_ritardo: n('in_ritardo'), giorni_medi_ritardo: n('giorni_medi_ritardo'),
+      urgenze_totali_euro: n('urgenze_totali_euro') };
+    if (Object.values(storico).some(Boolean)) {
+      if (!storico.ordini) throw new Error('Per usare lo storico serve il numero di ordini passati.');
+      manuale.storico = storico;
+    }
+    aggiungi({ manuale });
+    $('#modulo').close();
+  } catch (e) {
+    $('#modulo-errore').textContent = e.message;
+  }
+}
+
+function preparaTrascinamento() {
+  const zona = $('#zona');
+  let dentro = 0;
+  const conFile = (e) => e.dataTransfer?.types.includes('Files');
+  addEventListener('dragenter', (e) => { if (conFile(e)) { dentro += 1; zona.classList.add('sopra'); } });
+  addEventListener('dragleave', (e) => { if (conFile(e) && (dentro -= 1) <= 0) { dentro = 0; zona.classList.remove('sopra'); } });
+  addEventListener('dragover', (e) => { if (conFile(e)) e.preventDefault(); });
+  addEventListener('drop', (e) => {
+    if (!conFile(e)) return;
+    e.preventDefault();
+    dentro = 0;
+    zona.classList.remove('sopra');
+    location.hash = 'analisi';
+    carica([...e.dataTransfer.files]);
+  });
+}
+
+export function preparaAnalisi(funzione, dati) {
+  chiedi = funzione;
+  demo = dati;
+  for (const n of document.querySelectorAll('[data-regola]')) n.textContent = demo.regole[n.dataset.regola];
+  for (const d of demo.documenti) aggiungiDocumento(d, d.file && `/documenti/${d.file}`);
+  preparaTrascinamento();
+  $('#file').addEventListener('change', (e) => { carica([...e.target.files]); e.target.value = ''; });
+  $('#esempi').addEventListener('click', usaEsempi);
+  $('#a-mano').addEventListener('click', () => apriModulo());
+  $('#regole').addEventListener('click', () => apriFonte({ documento: 'regole-acquisti', righe: [] }));
+  $('#modulo form').addEventListener('submit', inviaModulo);
+  $('#modulo form').addEventListener('input', () => { $('#modulo-errore').textContent = ''; });
+}

@@ -1,0 +1,5 @@
+chiave;regola;valore;unita;come_si_usa
+quota_ritardi_percento;Quota massima di ordini in ritardo;20;%;Sopra questa quota il fornitore è rosso
+giorni_tolleranza;Giorni di tolleranza;5;giorni;Fino a qui un ritardo non conta
+soglia_firma_euro;Soglia di firma;50000;€;Sotto questa cifra approva il responsabile acquisti, senza firma della direzione
+peso_pezzo_grammi;Peso di un pezzo;2400;g;Supporto per wallbox CA-2216, serve per la tabella corrieri

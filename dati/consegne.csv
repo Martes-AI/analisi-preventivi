@@ -1,0 +1,10 @@
+fornitore;ordine;articolo;prevista;effettiva;valore_euro;urgenze_euro
+Fornitore A;A-101;Staffe per insegne;2026-02-10;2026-02-20;12400;5700
+Fornitore A;A-117;Supporti per wallbox;2026-05-04;2026-05-04;18600;0
+Fornitore A;A-133;Piastre per ponti sollevatori;2026-07-15;2026-07-27;15200;6200
+Fornitore A;A-149;Supporti per wallbox;2026-10-06;2026-10-17;21300;6100
+Fornitore B;B-088;Staffe per insegne;2026-03-12;2026-03-12;16900;0
+Fornitore B;B-095;Supporti per wallbox;2026-06-09;2026-06-09;24800;0
+Fornitore B;B-104;Piastre per ponti sollevatori;2026-09-21;2026-09-21;13700;0
+Fornitore C;C-041;Staffe per insegne;2026-04-02;2026-04-02;9800;0
+Fornitore C;C-052;Piastre per ponti sollevatori;2026-08-27;2026-08-28;11500;0

@@ -1,0 +1,98 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="immagini/copertina-scura.png">
+  <img src="immagini/copertina-chiara.png" alt="The €38,000 quote really costs €46,000: €1,900 shipping, €1,600 tooling and €4,500 in rush costs caused by late deliveries">
+</picture>
+
+<p align="center">
+  Drop in your supplier quotes and see what they really cost, with the source of every number.<br>
+  Then find out where time gets stuck in a process. Free, open source, no keys to set up.
+</p>
+
+<p align="center"><a href="README.md"><b>Italiano</b></a></p>
+
+![Three quotes dropped on the page: the real cost of each one, a traffic light and the source one click away](immagini/analisi.gif)
+
+The app and its sample documents are in Italian.
+
+## The lowest quote costs €4,800 more
+
+Concessionario Aurelia, a made-up car dealer, buys 1,000 wallbox brackets and gets three quotes.
+
+| | Supplier A | Supplier B | Supplier C |
+|---|---:|---:|---:|
+| **Quoted price** | **€38,000** | €41,200 | €42,500 |
+| Shipping | €1,900 | included | included |
+| Tooling | €1,600 | included | included |
+| Average rush costs per order | €4,500 | €0 | €0 |
+| **Real cost** | €46,000 | **€41,200** | €42,500 |
+| Late orders | 3 of 4 | 0 of 3 | 0 of 2 |
+| | 🔴 Red | 🟢 Green | 🟡 Yellow |
+
+Those extra €8,000 appear nowhere in Supplier A's quote.
+Shipping and tooling are in the general terms of sale, rush costs are in the delivery history.
+
+## Where time gets stuck
+
+![The calculator: three switches take a case from 26 hours 30 to 3 hours 30](immagini/calcolatore.gif)
+
+The second tab splits a process into work and waiting.
+In the example a purchase takes 26.5 office hours, and for 24 of them nobody is working on it.
+
+## Run it
+
+You only need [Node.js](https://nodejs.org) 20 or later. There is nothing to install.
+
+```bash
+git clone https://github.com/Martes-AI/analisi-preventivi.git
+cd analisi-preventivi
+node strumenti/server.mjs
+```
+
+Open <http://localhost:8787> and drop in the three quotes from `public/documenti`.
+
+## Connect it to Claude or Codex
+
+The app is also an MCP server, with three read-only tools.
+
+```bash
+claude mcp add --transport http analisi-preventivi http://localhost:8787/mcp
+codex mcp add analisi_preventivi --url http://localhost:8787/mcp
+```
+
+Then ask:
+
+> Use the Analisi Preventivi MCP server. Compare the three quotes for Concessionario Aurelia, give me the real cost of each one with the source of every number, and write the confirmation email to the right supplier.
+
+You use your own Claude, on your own plan. The app never sees your credentials.
+
+## How it works
+
+- **PDFs never leave the browser.** The page reads them on your computer.
+- **No number comes from an AI model.** Tested code does the maths, in whole cents.
+- **One engine.** The page and the server run the same `motore.wasm`, compiled from Rust.
+
+```
+real cost = price + shipping + tooling + average rush costs per order
+```
+
+A supplier is red when more than 20% of its orders arrive over 5 days late.
+Green is the lowest real cost among the others.
+
+It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
+
+## Put it online
+
+[![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Martes-AI/analisi-preventivi)
+
+It fits Netlify's free plan, with no variables to set and nothing to compile.
+
+## Development
+
+```bash
+npm install && npx playwright install chromium
+npm test
+```
+
+After a change in `crates/` or `dati/`, rebuild the engine with `bash strumenti/costruisci-wasm.sh`. It needs Rust and the `wasm32-unknown-unknown` target.
+
+Made by [Martes AI](https://www.martes-ai.com). Code under the [MIT](LICENSE) licence, Inter and Newsreader under the [SIL Open Font](public/fonts) licence.

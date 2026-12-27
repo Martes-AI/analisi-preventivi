@@ -1,0 +1,216 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="immagini/copertina-scura.png">
+  <img src="immagini/copertina-chiara.png" alt="Il preventivo da 38.000 € ne costa 46.000: 1.900 € di trasporto, 1.600 € di attrezzaggio e 4.500 € di urgenze per i ritardi">
+</picture>
+
+<p align="center">
+  Trascini i preventivi e vedi quanto costano davvero, con la fonte di ogni numero.<br>
+  Poi scopri dove si ferma il tempo in un processo. Gratis, codice aperto, nessuna chiave da configurare.
+</p>
+
+<p align="center">
+  <a href="#provala-sul-tuo-computer"><b>Provala</b></a> ·
+  <a href="#collegala-a-claude-o-codex"><b>Collegala a Claude</b></a> ·
+  <a href="#come-sono-fatti-i-conti"><b>I conti</b></a> ·
+  <a href="#mettici-le-tue-regole"><b>Le tue regole</b></a> ·
+  <a href="README.en.md"><b>English</b></a>
+</p>
+
+![Tre preventivi trascinati nella pagina: il costo vero di ognuno, il semaforo e la fonte che si apre con un clic](immagini/analisi.gif)
+
+## Il preventivo più basso costa 4.800 € in più
+
+Concessionario Aurelia compra 1.000 supporti per wallbox e riceve tre preventivi.
+Il Fornitore A chiede 38.000 € e sembra il migliore.
+
+| | Fornitore A | Fornitore B | Fornitore C |
+|---|---:|---:|---:|
+| **Prezzo nel preventivo** | **38.000 €** | 41.200 € | 42.500 € |
+| Trasporto | 1.900 € | compreso | compreso |
+| Attrezzaggio | 1.600 € | compreso | compreso |
+| Urgenze medie per ordine | 4.500 € | 0 € | 0 € |
+| **Costo vero** | 46.000 € | **41.200 €** | 42.500 € |
+| Ordini in ritardo | 3 su 4 | 0 su 3 | 0 su 2 |
+| | 🔴 Rosso | 🟢 Verde | 🟡 Giallo |
+
+Nel PDF del Fornitore A quegli 8.000 € non compaiono da nessuna parte.
+Il trasporto e l'attrezzaggio stanno nelle condizioni generali, le urgenze nello storico delle consegne.
+Chi guarda solo i tre preventivi è portato a scegliere A, che sia una persona o un chatbot.
+
+> L'azienda, i fornitori e gli importi sono inventati. I PDF di prova stanno in [`public/documenti`](public/documenti).
+
+## Dove si ferma il tempo
+
+![Il calcolatore: tre interruttori portano una pratica da 26 ore e 30 a 3 ore e 30](immagini/calcolatore.gif)
+
+La seconda scheda prende un processo e divide il lavoro dall'attesa.
+Nell'esempio una pratica dura 26 ore e 30, e per 24 ore nessuno ci sta lavorando.
+
+| Cosa cambi | Durata |
+|---|---:|
+| Niente | 26 h 30 |
+| ChatGPT legge i PDF e scrive la mail | 25 h 50 |
+| Colleghi anche regole e storico | 19 h 30 |
+| Togli anche la firma sotto i 50.000 € | **3 h 30** |
+
+Puoi cambiare i passaggi con quelli di un tuo processo. Restano salvati nel tuo browser.
+
+## Provala sul tuo computer
+
+Serve solo [Node.js](https://nodejs.org) 20 o più recente. Non c'è niente da installare.
+
+```bash
+git clone https://github.com/Martes-AI/analisi-preventivi.git
+cd analisi-preventivi
+node strumenti/server.mjs
+```
+
+Apri <http://localhost:8787> e trascina i tre preventivi che trovi in `public/documenti`.
+
+## Collegala a Claude o Codex
+
+L'app è anche un server MCP, cioè uno strumento che un assistente AI può usare da solo.
+Con il server acceso sul tuo computer:
+
+```bash
+# Claude Code
+claude mcp add --transport http analisi-preventivi http://localhost:8787/mcp
+
+# Codex
+codex mcp add analisi_preventivi --url http://localhost:8787/mcp
+```
+
+Poi chiedi:
+
+> Usa il server MCP Analisi Preventivi. Confronta i tre preventivi di Concessionario Aurelia, dimmi il costo vero di ognuno con la fonte di ogni numero e scrivimi la mail di conferma per il fornitore giusto.
+
+L'assistente scrive la mail. I numeri glieli dà l'app, e sono gli stessi che vedi nella pagina.
+
+| Strumento | Cosa fa |
+|---|---|
+| `confronta_preventivi` | Costo vero, voci, fonti, semaforo, consegna attesa e chi approva. Usa l'esempio oppure i dati che gli passi |
+| `leggi_fonte` | Il testo di un documento di esempio, per controllare un numero |
+| `calcola_collo_di_bottiglia` | Lavoro, attesa e passaggio più lungo di un processo |
+
+Sono tutti in sola lettura.
+Per usarla da claude.ai o dal telefono serve un indirizzo pubblico: vedi [Mettila online](#mettila-online).
+
+<details>
+<summary><b>Serve un abbonamento a Claude?</b></summary>
+<br>
+
+Per la pagina no. Per il collegamento usi il tuo Claude, con il tuo piano.
+L'app non chiede e non vede mai le tue credenziali.
+Non troverai un pulsante «Accedi con Claude»: [le regole di Anthropic](https://code.claude.com/docs/en/legal-and-compliance) non permettono alle app di terzi di offrire quel login.
+
+</details>
+
+## Come funziona
+
+```mermaid
+flowchart LR
+    pdf["📄 I tuoi PDF"] --> pagina
+    subgraph browser["Il tuo browser"]
+        pagina["Pagina"] <--> m1["Motore dei conti<br/>Rust in WebAssembly"]
+    end
+    ai["Claude o Codex"] <-->|domanda e numeri| mcp
+    subgraph server["Server"]
+        mcp["/mcp"] <--> m2["Lo stesso motore"]
+    end
+    m1 -.-|stesso file| m2
+```
+
+- **I PDF non escono dal browser.** La pagina li legge sul tuo computer. Una prova automatica controlla che durante l'analisi non parta nessun invio.
+- **Nessun numero viene da un modello di AI.** I conti li fa codice scritto e testato, con importi in centesimi interi.
+- **Ogni voce ha la sua fonte.** Un clic apre il documento sulla riga giusta.
+- **Un motore solo.** La pagina e il server usano lo stesso file `motore.wasm`, quindi danno gli stessi risultati.
+
+## Come sono fatti i conti
+
+```
+costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine
+```
+
+| Voce | Regola | Fornitore A |
+|---|---|---|
+| Trasporto | Se la resa è «franco fabbrica», tariffa del corriere per partenza e peso | Brescia–Modena, 2.400 kg: 1.900 € |
+| Attrezzaggio | Quello scritto nelle condizioni generali | 1.600 € per codice |
+| Urgenze | Somma delle urgenze ÷ tutti gli ordini, anche quelli puntuali | (5.700 + 0 + 6.200 + 6.100) ÷ 4 = 4.500 € |
+| Consegna attesa | Giorni promessi + ritardo medio | 15 + 8 = 23 giorni |
+
+| Semaforo | Quando |
+|---|---|
+| 🔴 Rosso | Più del 20% degli ordini arriva con oltre 5 giorni di ritardo |
+| 🟢 Verde | Il costo vero più basso tra i fornitori che non sono rossi |
+| 🟡 Giallo | Tutti gli altri |
+
+Sotto 50.000 € di costo vero approva il responsabile acquisti. Da 50.000 € in su serve la direzione.
+
+## Mettici le tue regole
+
+Le regole e i dati di esempio sono file che si aprono con Excel, nella cartella [`dati`](dati):
+
+| File | Cosa contiene |
+|---|---|
+| `regole.csv` | Quota di ritardi, giorni di tolleranza, soglia di firma, peso di un pezzo |
+| `fornitori.csv` | Sede, resa e attrezzaggio |
+| `consegne.csv` | Storico degli ordini, con ritardi e urgenze |
+| `corrieri.csv` | Tariffe per tratta e peso |
+| `passaggi.csv` | Il processo di esempio del calcolatore |
+
+Dopo una modifica rifai il motore. Serve [Rust](https://rustup.rs):
+
+```bash
+rustup target add wasm32-unknown-unknown
+bash strumenti/costruisci-wasm.sh
+```
+
+La cartella [`brain`](brain) contiene le stesse regole scritte in italiano, per una persona nuova o per un assistente AI.
+È un buon punto di partenza per scrivere quelle della tua azienda.
+
+> Se metti dati veri, tieni la tua copia privata: chi apre la pagina o il server MCP li può leggere.
+
+### Cosa non fa
+
+- Legge da sola solo i preventivi nel formato dei tre di esempio. Con gli altri PDF apre un modulo da compilare, senza riempire i campi incerti.
+- Non legge scansioni e foto.
+- Non manda mail e ordini.
+
+## Mettila online
+
+[![Pubblica su Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Martes-AI/analisi-preventivi)
+
+Funziona con il piano gratuito di Netlify. Non ci sono variabili da impostare e niente da compilare.
+Poi in Claude apri **Impostazioni → Connettori → Aggiungi connettore personalizzato** e incolla `https://IL-TUO-SITO.netlify.app/mcp`.
+
+## Per chi sviluppa
+
+```bash
+npm install                      # Playwright, solo per le prove
+npx playwright install chromium
+npm test                         # conti in Rust, poi la pagina in un browser vero
+```
+
+```
+crates/motore         i conti, senza rete e senza file
+crates/lettura-pdf    dal PDF ai campi del preventivo
+crates/demo           i dati di esempio, letti da dati/
+crates/mcp            il server MCP
+crates/ponte          l'unica porta tra Rust e JavaScript, con i test sui numeri attesi
+netlify/functions     la funzione che risponde a /mcp
+public                la pagina: HTML, CSS e JavaScript senza framework
+strumenti             avvio, compilazione, PDF di prova, immagini di questo README
+```
+
+**Perché Rust.** Lo stesso codice gira nel browser e sul server, quindi i conti si scrivono e si testano una volta.
+Molti errori escono in compilazione.
+Su tre preventivi non aspettarti differenze di velocità rispetto ad altri linguaggi: quando usi Claude, il tempo lo prende la risposta del modello.
+
+## Chi l'ha fatta
+
+[Martes AI](https://www.martes-ai.com) lavora con le aziende italiane per portare l'AI dentro i processi.
+Questa app nasce per una puntata del nostro canale YouTube su perché l'AI si usa tanto e nei conti si vede poco.
+
+Hai trovato un errore o un'idea? [Apri una issue](https://github.com/Martes-AI/analisi-preventivi/issues).
+
+Codice con licenza [MIT](LICENSE). I caratteri Inter e Newsreader hanno licenza [SIL Open Font](public/fonts).

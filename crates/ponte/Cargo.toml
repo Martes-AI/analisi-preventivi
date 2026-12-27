@@ -1,0 +1,16 @@
+[package]
+name = "ponte"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+demo.workspace = true
+lettura-pdf.workspace = true
+mcp.workspace = true
+motore.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]

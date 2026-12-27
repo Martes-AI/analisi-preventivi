@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Analisi Preventivi: il costo vero, con la fonte di ogni numero</title>
+  <meta name="description" content="Trascina i preventivi e vedi quanto costano davvero, con la fonte di ogni numero. Poi scopri dove si perde tempo in un processo. Gratis, codice aperto.">
+  <link rel="icon" href="/icona.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/newsreader-300-normal-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts/fonts.css">
+  <link rel="stylesheet" href="/stile.css">
+  <script type="module" src="/js/app.js"></script>
+</head>
+<body>
+  <header class="testata">
+    <a class="nome" href="#analisi">Analisi Preventivi</a>
+    <nav aria-label="Schede">
+      <a href="#analisi">Analisi</a>
+      <a href="#calcolatore">Calcolatore</a>
+    </nav>
+    <a class="codice" href="https://github.com/Martes-AI/analisi-preventivi">Codice</a>
+  </header>
+
+  <main>
+    <p id="guasto" class="errore" role="alert" hidden>L’app non è partita. Ricarica la pagina con un browser aggiornato.</p>
+
+    <section id="analisi">
+      <div class="apertura">
+        <h1>Quanto costa <em>davvero</em> ogni preventivo</h1>
+        <div id="zona">
+          <label class="pulsante" for="file">Scegli i PDF</label>
+          <input id="file" class="nascosto" type="file" accept="application/pdf,.pdf" multiple>
+          <p>oppure trascinali qui. Restano nel tuo browser.</p>
+        </div>
+        <div class="azioni">
+          <button id="esempi" class="testo" type="button">Usa i tre di esempio</button>
+          <button id="a-mano" class="testo" type="button">Scrivi a mano</button>
+          <button id="regole" class="testo" type="button">Regole usate</button>
+        </div>
+      </div>
+      <div id="avvisi" role="status"></div>
+
+      <div id="risultati" hidden>
+        <div class="esito">
+          <h2 id="sintesi" aria-live="polite"></h2>
+          <p id="approva">Approva: <strong></strong></p>
+        </div>
+        <div id="schede"></div>
+        <p class="nota">Costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine. Rosso: più del <span data-regola="quota_ritardi_percento">20</span>% degli ordini in ritardo di oltre <span data-regola="giorni_tolleranza">5</span> giorni.</p>
+      </div>
+
+      <details class="claude">
+        <summary>Usala dentro Claude</summary>
+        <div>
+          <p>In Claude apri Impostazioni, Connettori, «Aggiungi connettore personalizzato» e incolla questo indirizzo. Il login resta tra te e Claude.</p>
+          <p class="comando"><code id="indirizzo" data-comando="INDIRIZZO"></code><button type="button" data-copia="#indirizzo">Copia</button></p>
+          <p>Con Claude Code basta un comando:</p>
+          <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
+        </div>
+      </details>
+    </section>
+
+    <section id="calcolatore" hidden>
+      <h1>Dove sparisce il <em>tempo</em></h1>
+      <div class="cruscotto">
+        <div class="misura">
+          <p id="prima"></p>
+          <p class="grande" aria-live="polite"><span id="totale"></span> <span id="riduzione"></span></p>
+          <div class="tempo" aria-hidden="true"><i id="barra-lavoro"></i><i id="barra-attesa"></i></div>
+          <dl>
+            <div class="lavoro"><dt>Lavoro</dt><dd id="ore-lavoro"></dd></div>
+            <div class="attesa"><dt>Attesa</dt><dd id="ore-attesa"></dd></div>
+          </dl>
+          <p id="tolte"></p>
+        </div>
+        <fieldset>
+          <legend>Cosa succede se</legend>
+          <div id="interruttori"></div>
+        </fieldset>
+      </div>
+      <p id="tempi-errore" class="errore" role="alert"></p>
+
+      <div class="modifica">
+        <h2>I passaggi</h2>
+        <p>Cambiali con quelli di un tuo processo. Tempi in minuti: una giornata d’ufficio sono 480.</p>
+        <table id="passaggi">
+          <thead><tr><th scope="col">Passaggio</th><th scope="col">Tipo</th><th scope="col">Oggi</th><th scope="col">Dopo</th><th scope="col">Interruttore</th><th scope="col"><span class="nascosto">Togli</span></th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <div class="azioni">
+          <button id="aggiungi" class="pulsante" type="button">Aggiungi un passaggio</button>
+          <button id="azzera" class="testo" type="button">Torna all’esempio</button>
+        </div>
+        <details>
+          <summary>Rinomina gli interruttori</summary>
+          <div id="nomi-interruttori"></div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Concessionario Aurelia, i fornitori e gli importi sono inventati.</p>
+    <p>Fatta da <a href="https://www.martes-ai.com">Martes AI</a>. Codice aperto, licenza MIT.</p>
+  </footer>
+
+  <dialog id="fonte" aria-labelledby="fonte-titolo">
+    <div class="pannello">
+      <header><h2 id="fonte-titolo"></h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
+      <div id="fonte-corpo"></div>
+      <a id="fonte-originale" class="pulsante" target="_blank" rel="noopener">Apri il PDF</a>
+    </div>
+  </dialog>
+
+  <dialog id="modulo" aria-labelledby="modulo-titolo">
+    <form class="pannello" novalidate>
+      <header><h2 id="modulo-titolo">Un preventivo a mano</h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
+      <p id="modulo-spiega"></p>
+      <label>Fornitore<input name="fornitore" type="text" maxlength="80" required></label>
+      <div class="coppia">
+        <label>Totale, IVA esclusa (€)<input name="totale_euro" type="text" inputmode="decimal" required></label>
+        <label>Consegna (giorni)<input name="consegna_giorni" type="text" inputmode="numeric" required></label>
+        <label>Trasporto a parte (€)<input name="trasporto_euro" type="text" inputmode="decimal" placeholder="0"></label>
+        <label>Attrezzaggio a parte (€)<input name="attrezzaggio_euro" type="text" inputmode="decimal" placeholder="0"></label>
+      </div>
+      <fieldset>
+        <legend>Storico, se c’è</legend>
+        <div class="coppia">
+          <label>Ordini passati<input name="ordini" type="text" inputmode="numeric" placeholder="0"></label>
+          <label><span>In ritardo di oltre <span data-regola="giorni_tolleranza">5</span> giorni</span><input name="in_ritardo" type="text" inputmode="numeric" placeholder="0"></label>
+          <label>Ritardo medio (giorni)<input name="giorni_medi_ritardo" type="text" inputmode="numeric" placeholder="0"></label>
+          <label>Urgenze pagate in tutto (€)<input name="urgenze_totali_euro" type="text" inputmode="decimal" placeholder="0"></label>
+        </div>
+      </fieldset>
+      <p id="modulo-errore" class="errore" role="alert"></p>
+      <button class="pulsante" type="submit">Aggiungi al confronto</button>
+    </form>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,13 @@
+{
+  "name": "analisi-preventivi",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "start": "node strumenti/server.mjs",
+    "test": "cargo test -q --workspace && node prove/pagina.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}
