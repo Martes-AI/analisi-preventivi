@@ -125,6 +125,17 @@ I divieti stanno nel [codice degli strumenti](strumenti/agente/attrezzi.mjs), no
 Quando usi la chat, i dati letti dai preventivi vanno a Claude con il tuo account. I file PDF restano nel browser.
 
 <details>
+<summary><b>Posso usare una chiave API al posto dell'abbonamento?</b></summary>
+<br>
+
+In questa versione no. L'app usa il login di Claude Code e ignora `ANTHROPIC_API_KEY`, anche se ce l'hai già sul computer: così non paghi a consumo senza accorgertene.
+
+Il codice è aperto e puoi cambiarlo nella tua copia. Il punto è la funzione `ambiente` in [`strumenti/agente/claude.mjs`](strumenti/agente/claude.mjs): aggiungi `ANTHROPIC_API_KEY` all'elenco `tenute`. È una strada che non abbiamo provato.
+La chiave va tenuta in una variabile d'ambiente, mai scritta nel codice o nella pagina.
+
+</details>
+
+<details>
 <summary><b>E per usarla in un ufficio?</b></summary>
 <br>
 

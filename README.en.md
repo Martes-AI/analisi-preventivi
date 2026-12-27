@@ -68,6 +68,8 @@ Online, the page shows these same steps instead of the chat.
 
 **Nobody can use someone else's Claude.** Claude Code keeps the login on your computer and the app never reads it. The chat code is not deployed and Netlify holds no credentials. Your copy only answers to your own computer, so a colleague on the same Wi-Fi cannot open it. Anyone who downloads the app has to sign in with their own account.
 
+**API keys are not used.** The app relies on your Claude Code login and ignores `ANTHROPIC_API_KEY`, so you never pay per use by accident. To change that in your own copy, add the variable to the `tenute` list in [`strumenti/agente/claude.mjs`](strumenti/agente/claude.mjs). We have not tested that route. Keep the key in an environment variable, never in the code.
+
 The agent has four tools and no others: it cannot see your files, go online or send email. An order to a red supplier is blocked in code.
 When you use the chat, the data read from the quotes goes to Claude under your account.
 
