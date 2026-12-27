@@ -3,15 +3,18 @@
 
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
+import { request } from 'node:http';
 import { mkdir, readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
 import { chromium } from 'playwright';
 
 const immagini = process.argv[2];
 if (immagini) await mkdir(immagini, { recursive: true });
-const porta = 8799;
+const porta = Number(process.env.PORTA) || 8799;
 const indirizzo = `http://localhost:${porta}`;
 const server = spawn('node', ['strumenti/server.mjs'], {
-  env: { ...process.env, PORT: String(porta) },
+  // Una chiave finta nell'ambiente: l'agente non deve passarla a Claude, o si pagherebbe a consumo.
+  env: { ...process.env, PORT: String(porta), CLAUDE_COMANDO: resolve('prove/claude-finto.mjs'), ANTHROPIC_API_KEY: 'finta' },
   stdio: ['ignore', 'pipe', 'inherit'],
 });
 await new Promise((ok) => { server.stdout.once('data', ok); });
@@ -49,6 +52,14 @@ const trascina = (p, file) => p.evaluate((lista) => {
 async function caricaTre(p) {
   await trascina(p, PDF);
   await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+}
+
+/** Scrive all'agente e aspetta che abbia finito. */
+async function chiedi(p, testo) {
+  await p.fill('#chat textarea', testo);
+  await p.keyboard.press('Enter');
+  await p.waitForSelector('#chat.occupata', { state: 'attached' });
+  await p.waitForFunction(() => !document.querySelector('#chat.occupata'));
 }
 
 const foto = (p, nome, altro = {}) => immagini && p.screenshot({ path: `${immagini}/${nome}.png`, ...altro });
@@ -94,7 +105,7 @@ const prove = {
     await p.click('#regole');
     assert.match(await p.textContent('#fonte'), /50\.000 €/);
     await foto(p, 'regole');
-    assert.ok(p.richieste.every((r) => r.method() === 'GET'), 'la pagina ha mandato qualcosa al server');
+    assert.ok(p.richieste.every((r) => r.method() === 'GET'), 'senza usare la chat, la pagina ha mandato qualcosa al server');
     return p;
   },
 
@@ -181,6 +192,86 @@ const prove = {
     assert.equal(await p.evaluate(() => scrollY), 0, 'aprendo il link diretto il menu resta nascosto');
     await foto(p, 'telefono-calcolatore', { fullPage: true });
     return p;
+  },
+
+  async 'la chat: passaggi, ordine da approvare e un «e se…»'() {
+    const p = await apri();
+    assert.equal(await p.textContent('#chat-conto'), 'Claude, con il tuo piano Max');
+    await foto(p, 'chat-vuota');
+    await caricaTre(p);
+    await p.click('#inviti button >> nth=0');
+    await p.waitForSelector('.bozza');
+    await p.waitForFunction(() => !document.querySelector('#chat.occupata'));
+    assert.deepEqual(await p.$$eval('.passi li > :first-child', (l) => l.map((x) => x.textContent)), [
+      'Legge i 3 preventivi caricati', 'Apre «Condizioni generali Fornitore A»', 'Calcola il costo vero', 'Prepara la mail d’ordine per Fornitore B',
+    ]);
+    assert.equal(await p.textContent('.agente'), 'Conviene Fornitore B: 41.200 €.');
+    await foto(p, 'chat');
+    await p.click('.passi button');
+    assert.match(await p.textContent('#fonte'), /1\.600 € per ogni codice/);
+    await p.keyboard.press('Escape');
+
+    assert.equal(await p.textContent('.bozza .stato'), 'In attesa: responsabile acquisti');
+    assert.equal(await p.locator('.bozza >> text=Copia la mail').count(), 0, 'la mail si copia prima di approvare');
+    await p.click('.bozza >> text=Approva');
+    assert.match(await p.textContent('.bozza .stato'), /^Approvata alle \d\d:\d\d$/);
+    assert.equal(await p.locator('.bozza >> text=Copia la mail').count(), 1);
+
+    await chiedi(p, 'E se A ci toglie l’attrezzaggio?');
+    assert.equal((await schede(p))[0], 'Fornitore A | 44.400 € | Rosso');
+    assert.equal(await p.textContent('.supposta'), 'compreso');
+    assert.match(await p.textContent('#dialogo .avviso'), /777 €/, 'un importo inventato va segnalato');
+    await foto(p, 'chat-ipotesi');
+    await p.click('#dati-veri');
+    assert.equal((await schede(p))[0], 'Fornitore A | 46.000 € | Rosso');
+    assert.ok(await p.locator('#ipotesi').isHidden());
+    return p;
+  },
+
+  async 'la chat: i divieti li mette il codice, non il modello'() {
+    const p = await apri();
+    await caricaTre(p);
+    await chiedi(p, 'Occupatene tu');
+    await chiedi(p, 'divieti');
+    const risposte = (await p.locator('.agente').last().textContent()).split('\n');
+    for (const [i, atteso] of [/è rosso/, /12\.345 €/, /nomina Fornitore C/, /Fornitore Z/, /Documento sconosciuto/, /Strumento sconosciuto/, /Chiavi: nessuna/].entries()) {
+      assert.match(risposte[i], atteso);
+    }
+    assert.equal(await p.locator('.bozza').count(), 1);
+    return p;
+  },
+
+  async 'la chat si ferma e riparte'() {
+    const p = await apri('', { viewport: { width: 360, height: 740 } });
+    await senzaScorrimento(p, 'chat vuota');
+    await caricaTre(p);
+    await p.fill('#chat textarea', 'resta appeso');
+    await p.keyboard.press('Enter');
+    await p.click('#chat .ferma');
+    await p.waitForFunction(() => document.querySelector('#dialogo .avviso')?.textContent.startsWith('Fermato'));
+    await chiedi(p, 'Occupatene tu');
+    assert.equal(await p.locator('.bozza').count(), 1);
+    await senzaScorrimento(p, 'chat');
+    await foto(p, 'telefono-chat', { fullPage: true });
+    return p;
+  },
+
+  async 'un altro sito non può usare il mio Claude, e online non c’è'() {
+    const manda = (intestazioni, dove = '') => new Promise((ok, no) => {
+      const r = request({ port: porta, path: `/api/agente${dove}`, method: 'POST', headers: { 'content-type': 'application/json', ...intestazioni } },
+        (x) => { x.resume(); ok(x.statusCode); });
+      r.on('error', no);
+      r.end('{"testo":"Occupatene tu"}');
+    });
+    assert.equal(await manda({ origin: 'https://esempio.it' }), 403);
+    assert.equal(await manda({}), 403);
+    assert.equal(await manda({ host: 'esempio.it', origin: 'http://esempio.it' }), 403);
+    assert.equal(await manda({ authorization: 'Bearer a-caso' }, '/mcp'), 401);
+    const { default: funzione } = await import('../netlify/functions/server.mjs');
+    for (const method of ['GET', 'POST']) {
+      const r = await funzione(new Request('https://online.it/api/agente', { method }));
+      assert.ok([404, 405].includes(r.status), `online /api/agente risponde ${r.status}`);
+    }
   },
 
   async 'il motore non può usare rete e file'() {

@@ -233,3 +233,20 @@ fn mcp_regge_le_richieste_sbagliate() {
     assert_eq!(grezza("{".into())["stato"], 400);
     assert_eq!(grezza("x".repeat(70_000))["stato"], 413);
 }
+
+#[test]
+fn un_ipotesi_cambia_solo_la_voce_chiesta() {
+    let demo = chiedi(json!({ "op": "demo" }));
+    let con = |ipotesi: Value| {
+        chiedi_con(json!({ "op": "confronta", "preventivi": demo["preventivi"], "ipotesi": ipotesi }), &[])
+    };
+    let c = con(json!([{ "fornitore": "Fornitore A", "attrezzaggio_euro": 0 }]))["ok"].clone();
+    let a = &c["fornitori"][0];
+    assert_eq!(riga(a), (3_800_000, 190_000, 0, 450_000, 4_440_000, "rosso".into()));
+    assert!(a["fonti"]["attrezzaggio"].is_null() && !a["fonti"]["trasporto"].is_null());
+    assert_eq!(c["consigliato"], "Fornitore B");
+    let c = con(json!([{ "fornitore": "Fornitore C", "totale_euro": 41_000 }]))["ok"].clone();
+    assert_eq!(c["consigliato"], "Fornitore C");
+    assert!(con(json!([{ "fornitore": "Fornitore Z", "totale_euro": 1 }]))["errore"].as_str().unwrap().contains("Fornitore Z"));
+    assert!(con(json!([{ "fornitore": "Fornitore A", "trasporto_euro": -5 }]))["errore"].is_string());
+}

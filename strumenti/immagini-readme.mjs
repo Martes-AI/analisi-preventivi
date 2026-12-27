@@ -7,11 +7,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from 'playwright';
 
-const porta = 8798;
+const porta = Number(process.env.PORTA) || 8798;
 const indirizzo = `http://localhost:${porta}`;
 const uscita = 'immagini';
 await mkdir(uscita, { recursive: true });
-const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta) }, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta), CHAT: 'no' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => { server.stdout.once('data', ok); });
 const browser = await chromium.launch();
 

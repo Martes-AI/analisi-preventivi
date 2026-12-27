@@ -1,5 +1,6 @@
 import { preparaAnalisi } from './analisi.js';
 import { preparaCalcolatore } from './calcolatore.js';
+import { preparaChat } from './chat.js';
 import { $ } from './dom.js';
 import { creaMotore } from './motore.js';
 
@@ -45,6 +46,7 @@ try {
   const demo = chiedi({ op: 'demo' });
   preparaAnalisi(chiedi, demo);
   preparaCalcolatore(chiedi, demo);
+  await preparaChat();
   document.body.dataset.pronta = '';
 } catch (errore) {
   console.error(errore);

@@ -91,6 +91,46 @@ pub struct StoricoManuale {
     pub urgenze_totali_euro: f64,
 }
 
+/// Una domanda «e se…»: cambia solo le voci indicate di un fornitore.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Ipotesi {
+    pub fornitore: String,
+    #[serde(default)]
+    pub totale_euro: Option<f64>,
+    #[serde(default)]
+    pub trasporto_euro: Option<f64>,
+    #[serde(default)]
+    pub attrezzaggio_euro: Option<f64>,
+    #[serde(default)]
+    pub consegna_giorni: Option<u32>,
+}
+
+/// Applica un'ipotesi. Una voce cambiata perde la sua fonte: non sta scritta in nessun documento.
+pub fn supponi(offerte: &mut [Offerta], ipotesi: &Ipotesi) -> Esito<()> {
+    let chi = ipotesi.fornitore.trim();
+    let Some(o) = offerte.iter_mut().find(|o| o.fornitore == chi) else {
+        return errore(format!("«{chi}» non è tra i preventivi caricati."));
+    };
+    if let Some(euro) = ipotesi.totale_euro {
+        o.totale_cent = euro_in_cent(euro, &format!("{chi}, totale"))?;
+        o.fonti.prezzo = None;
+    }
+    if let Some(euro) = ipotesi.trasporto_euro {
+        o.trasporto_cent = euro_in_cent(euro, &format!("{chi}, trasporto"))?;
+        o.fonti.trasporto = None;
+    }
+    if let Some(euro) = ipotesi.attrezzaggio_euro {
+        o.attrezzaggio_cent = euro_in_cent(euro, &format!("{chi}, attrezzaggio"))?;
+        o.fonti.attrezzaggio = None;
+    }
+    if let Some(giorni) = ipotesi.consegna_giorni {
+        o.consegna_giorni = giorni;
+        o.fonti.consegna = None;
+    }
+    Ok(())
+}
+
 impl OffertaManuale {
     pub fn in_offerta(self) -> Esito<Offerta> {
         let chi = self.fornitore.trim().to_string();

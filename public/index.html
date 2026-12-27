@@ -25,6 +25,7 @@
     <p id="guasto" class="errore" role="alert" hidden>L’app non è partita. Ricarica la pagina con un browser aggiornato.</p>
 
     <section id="analisi">
+      <div class="tavolo">
       <div class="apertura">
         <h1>Quanto costa <em>davvero</em> ogni preventivo</h1>
         <div id="zona">
@@ -44,6 +45,7 @@
           <h2 id="sintesi" aria-live="polite"></h2>
           <p id="approva">Approva: <strong></strong></p>
         </div>
+        <p id="ipotesi" hidden><span></span> <button id="dati-veri" class="testo" type="button">Torna ai dati veri</button></p>
         <div id="schede"></div>
         <p class="nota">Costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine. Rosso: più del <span data-regola="quota_ritardi_percento">20</span>% degli ordini in ritardo di oltre <span data-regola="giorni_tolleranza">5</span> giorni.</p>
       </div>
@@ -57,6 +59,28 @@
           <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
         </div>
       </details>
+      <details id="chat-altrove" class="claude" hidden>
+        <summary>Prova la chat con l’agente</summary>
+        <div>
+          <p>L’agente apre i documenti, fa rifare i conti e prepara la mail d’ordine. Gira solo sul tuo computer, con il tuo Claude: qui online non c’è.</p>
+          <p>Come si avvia è spiegato nel <a href="https://github.com/Martes-AI/analisi-preventivi#la-chat-con-lagente">codice dell’app</a>.</p>
+        </div>
+      </details>
+      </div>
+
+      <aside id="chat" aria-label="Chat con l’agente" hidden>
+        <header><h2>Agente acquisti</h2><p id="chat-conto"></p></header>
+        <div id="dialogo" tabindex="0" role="log" aria-label="Conversazione"><p id="benvenuto">Trascina i preventivi e dimmi «Occupatene tu». Apro i documenti che servono, faccio rifare i conti e preparo l’ordine. Non invio niente: approvi tu.</p></div>
+        <div id="inviti">
+          <button type="button">Occupatene tu</button>
+          <button type="button">Perché non prendiamo quello che costa meno?</button>
+        </div>
+        <form>
+          <textarea name="messaggio" rows="1" maxlength="4000" aria-label="Scrivi all’agente" placeholder="Scrivi all’agente"></textarea>
+          <button class="pulsante" type="submit"><span class="invia">Invia</span><span class="ferma">Ferma</span></button>
+        </form>
+        <p class="piccolo">I dati letti dai preventivi vanno a Claude, con il tuo account. I PDF restano qui.</p>
+      </aside>
     </section>
 
     <section id="calcolatore" hidden>

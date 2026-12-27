@@ -1,5 +1,6 @@
 // Avvio in locale, senza installare niente: node strumenti/server.mjs
 // Serve public/ con le stesse intestazioni di netlify.toml e la stessa funzione per /mcp e /api.
+// In più, solo qui, c'è la chat con l'agente: usa il Claude Code di questo computer. CHAT=no la spegne.
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
@@ -8,13 +9,19 @@ import { fileURLToPath } from 'node:url';
 
 process.chdir(fileURLToPath(new URL('..', import.meta.url)));
 const { default: funzione } = await import('../netlify/functions/server.mjs');
+const { agente } = process.env.CHAT === 'no' ? {} : await import('./agente/rotte.mjs');
 const csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1];
 const tipi = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.wasm': 'application/wasm',
   '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const porta = Number(process.env.PORT) || 8787;
 
 createServer(async (req, res) => {
-  const url = new URL(req.url, `http://${req.headers.host}`);
+  if (/^\/api\/agente(\/|$)/.test(req.url)) {
+    if (agente) return agente(req, res, porta);
+    res.writeHead(200, { 'content-type': 'application/json' });
+    return res.end('{"spenta":true}');
+  }
+  const url = new URL(req.url, `http://localhost:${porta}`);
   if (url.pathname === '/mcp' || url.pathname.startsWith('/api/')) {
     const pezzi = [];
     for await (const p of req) pezzi.push(p);

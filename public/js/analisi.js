@@ -5,7 +5,7 @@ import { aggiungiDocumento, apriFonte, titoloDi, togliDocumento } from './fonti.
 
 let chiedi;
 let demo;
-/** Ogni voce ha `preventivo` (letto da un PDF) oppure `manuale` (scritto nel modulo). */
+/** Ogni voce ha `preventivo` con le sue `righe` (letti da un PDF) oppure `manuale` (scritto nel modulo). */
 let offerte = [];
 
 const COLORI = { rosso: 'Rosso', giallo: 'Giallo', verde: 'Verde' };
@@ -41,13 +41,13 @@ function togli(fornitore) {
   mostra(offerte.length ? confronta(offerte) : null);
 }
 
-function voce(etichetta, cent, fonte, seZero) {
+function voce(etichetta, cent, fonte, seZero, supposta) {
   const valore = cent === 0 && seZero ? seZero : euro(cent);
   return el('li', {}, el('span', {}, etichetta), fonte
     ? el('button', { class: 'fonte', type: 'button', title: titoloDi(fonte.documento),
         'aria-label': `${etichetta}, ${valore}. Apri la fonte: ${titoloDi(fonte.documento)}`,
         onclick: () => apriFonte(fonte) }, el('span', {}, valore), freccia())
-    : el('span', { class: 'senza-fonte', title: 'Scritto a mano' }, valore));
+    : el('span', { class: supposta ? 'senza-fonte supposta' : 'senza-fonte', title: supposta ? 'Ipotesi' : 'Scritto a mano' }, valore));
 }
 
 function freccia() {
@@ -60,7 +60,8 @@ function freccia() {
   return svg;
 }
 
-function scheda(f, massimo) {
+function scheda(f, massimo, ipotesi) {
+  const supposta = (campo) => ipotesi.some((i) => i.fornitore === f.fornitore && i[campo] !== undefined);
   const extra = f.costo_vero_cent - f.totale_cent;
   const barra = el('div', { class: 'barra', 'aria-hidden': 'true' }, el('i', { class: 'carta' }), el('i', { class: 'extra' }));
   barra.children[0].style.width = `${(f.totale_cent / massimo) * 100}%`;
@@ -80,9 +81,9 @@ function scheda(f, massimo) {
     el('p', { class: 'semaforo' }, COLORI[f.semaforo]),
     barra,
     el('ul', { class: 'voci' },
-      voce('Prezzo', f.totale_cent, f.fonti.prezzo),
-      voce('Trasporto', f.trasporto_cent, f.fonti.trasporto, 'compreso'),
-      voce('Attrezzaggio', f.attrezzaggio_cent, f.fonti.attrezzaggio, 'compreso'),
+      voce('Prezzo', f.totale_cent, f.fonti.prezzo, null, supposta('totale_euro')),
+      voce('Trasporto', f.trasporto_cent, f.fonti.trasporto, 'compreso', supposta('trasporto_euro')),
+      voce('Attrezzaggio', f.attrezzaggio_cent, f.fonti.attrezzaggio, 'compreso', supposta('attrezzaggio_euro')),
       voce('Urgenze per ordine', f.urgenze_cent, f.fonti.storico, f.ordini ? 'nessuna' : 'non si sa')),
     el('p', { class: 'consegna' }, el('span', {}, 'Consegna'), el('strong', {}, consegna)),
     el('p', { class: 'ritardi' }, ritardi));
@@ -97,17 +98,28 @@ function sintesi({ consigliato, fornitori }) {
   return [`Conviene ${consigliato}: `, el('em', {}, `${euro(sullaCarta.differenza_cent)} in meno`), ` di ${sullaCarta.fornitore}`];
 }
 
-function mostra(esito) {
+function mostra(esito, ipotesi = []) {
   $('#analisi').classList.toggle('con-risultati', Boolean(esito));
   $('#risultati').hidden = !esito;
   if (!esito) return;
   const massimo = Math.max(...esito.fornitori.map((f) => f.costo_vero_cent));
   $('#sintesi').replaceChildren(...sintesi(esito));
-  $('#schede').replaceChildren(...esito.fornitori.map((f) => scheda(f, massimo)));
+  $('#schede').replaceChildren(...esito.fornitori.map((f) => scheda(f, massimo, ipotesi)));
+  $('#ipotesi').hidden = !ipotesi.length;
+  $('#ipotesi span').textContent = `Ipotesi su ${[...new Set(ipotesi.map((i) => i.fornitore))].join(' e ')}.`;
   const scelto = esito.fornitori.find((f) => f.fornitore === esito.consigliato);
   $('#approva').hidden = !scelto;
   if (scelto) $('#approva strong').textContent = scelto.approva;
 }
+
+/** Le schede di un «e se…» chiesto in chat. I preventivi caricati restano quelli. */
+export const mostraIpotesi = mostra;
+
+/** Quello che serve all'agente: i dati e il testo dei preventivi, non i file. */
+export const preventiviInPagina = () => ({
+  preventivi: offerte.filter((o) => o.preventivo),
+  manuali: offerte.filter((o) => o.manuale).map((o) => o.manuale),
+});
 
 async function leggiFile(file) {
   if (file.size > 5_000_000) throw new Error(`${file.name}: al massimo 5 MB.`);
@@ -121,7 +133,7 @@ async function leggiFile(file) {
       manca: 'Il preventivo si legge, ma di questo fornitore non ho condizioni né storico. Aggiungili tu.' };
   }
   aggiungiDocumento({ nome: file.name, titolo: file.name, colonne: [], righe: letto.righe }, URL.createObjectURL(file));
-  aggiungi({ preventivo: letto.preventivo });
+  aggiungi({ preventivo: letto.preventivo, righe: letto.righe });
   return null;
 }
 
@@ -213,6 +225,7 @@ export function preparaAnalisi(funzione, dati) {
   for (const d of demo.documenti) aggiungiDocumento(d, d.file && `/documenti/${d.file}`);
   preparaTrascinamento();
   $('#file').addEventListener('change', (e) => { carica([...e.target.files]); e.target.value = ''; });
+  $('#dati-veri').addEventListener('click', () => mostra(confronta(offerte)));
   $('#a-mano').addEventListener('click', () => apriModulo());
   $('#regole').addEventListener('click', () => apriFonte({ documento: 'regole-acquisti', righe: [] }));
   $('#modulo form').addEventListener('submit', inviaModulo);

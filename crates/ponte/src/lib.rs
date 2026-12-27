@@ -5,7 +5,7 @@
 
 use motore::archivio::Preventivo;
 use motore::collo_di_bottiglia::{self, Passaggio};
-use motore::preventivi::{self, OffertaManuale};
+use motore::preventivi::{self, Ipotesi, OffertaManuale};
 use motore::{Errore, Esito};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -22,6 +22,8 @@ enum Richiesta {
         preventivi: Vec<Preventivo>,
         #[serde(default)]
         manuali: Vec<OffertaManuale>,
+        #[serde(default)]
+        ipotesi: Vec<Ipotesi>,
     },
     Tempi { passaggi: Vec<Passaggio>, accesi: Vec<u8> },
     Mcp { corpo: String },
@@ -55,11 +57,14 @@ fn esegui(richiesta: Richiesta, allegato: &[u8]) -> Esito<Value> {
                 Err(mancano) => json!({ "righe": righe, "mancano": mancano }),
             })
         }
-        Richiesta::Confronta { preventivi: letti, manuali } => {
+        Richiesta::Confronta { preventivi: letti, manuali, ipotesi } => {
             let archivio = demo::archivio();
             let mut offerte = letti.iter().map(|p| archivio.completa(p)).collect::<Esito<Vec<_>>>()?;
             for m in manuali {
                 offerte.push(m.in_offerta()?);
+            }
+            for i in &ipotesi {
+                preventivi::supponi(&mut offerte, i)?;
             }
             json_di(preventivi::confronta(&offerte, &archivio.regole)?)
         }
