@@ -45,6 +45,12 @@ const trascina = (p, file) => p.evaluate((lista) => {
   document.querySelector('#zona').dispatchEvent(evento);
 }, file);
 
+/** I tre preventivi della puntata, trascinati nella pagina. */
+async function caricaTre(p) {
+  await trascina(p, PDF);
+  await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+}
+
 const foto = (p, nome, altro = {}) => immagini && p.screenshot({ path: `${immagini}/${nome}.png`, ...altro });
 
 const schede = (p) => p.$$eval('.scheda', (s) => s.map((x) => ['h3', '.costo', '.semaforo']
@@ -59,8 +65,7 @@ const prove = {
   async 'trascino i tre PDF: costo vero, semaforo e fonti'() {
     const p = await apri();
     await foto(p, 'analisi-vuota');
-    await trascina(p, PDF);
-    await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+    await caricaTre(p);
     assert.deepEqual(await schede(p), [
       'Fornitore A | 46.000 € | Rosso',
       'Fornitore B | 41.200 € | Verde',
@@ -128,7 +133,7 @@ const prove = {
 
   async 'scrivo a mano un fornitore nuovo'() {
     const p = await apri();
-    await p.click('#esempi');
+    await caricaTre(p);
     await p.click('#a-mano');
     await p.click('#modulo button[type=submit]');
     assert.match(await p.textContent('#modulo-errore'), /Fornitore|scrivi un numero/);
@@ -166,7 +171,7 @@ const prove = {
   async 'telefono da 360 px e tema scuro'() {
     const p = await apri('', { viewport: { width: 360, height: 740 }, colorScheme: 'dark' });
     await senzaScorrimento(p, 'apertura');
-    await p.click('#esempi');
+    await caricaTre(p);
     await senzaScorrimento(p, 'schede');
     await foto(p, 'telefono-analisi', { fullPage: true });
     await p.click('nav a[href="#calcolatore"]');
@@ -176,6 +181,11 @@ const prove = {
     assert.equal(await p.evaluate(() => scrollY), 0, 'aprendo il link diretto il menu resta nascosto');
     await foto(p, 'telefono-calcolatore', { fullPage: true });
     return p;
+  },
+
+  async 'il motore non può usare rete e file'() {
+    const motore = await WebAssembly.compile(await readFile('public/motore.wasm'));
+    assert.deepEqual(WebAssembly.Module.imports(motore), []);
   },
 
   async 'il server MCP risponde via HTTP'() {

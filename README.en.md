@@ -80,6 +80,18 @@ Green is the lowest real cost among the others.
 
 It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
 
+## Why Rust
+
+These numbers decide who gets a €40,000 order, so we picked the language for the mistakes it prevents.
+
+- **Same numbers everywhere.** Rust compiles to one WebAssembly file, `motore.wasm`, that runs in the browser and on the server. The maths is written and tested once.
+- **No way out for your quotes.** The engine has no access to the network, files or clock. It takes data in and gives a result back, and an automated test checks this.
+- **Exact amounts.** Money is stored as whole cents (`i64`), with no floating-point rounding.
+- **Mistakes show up early.** Add a new traffic-light colour, forget to handle it, and the program won't compile.
+- **Small download.** The maths, the PDF reader and the MCP server fit in about 310 KB compressed.
+
+Don't expect a visible speed gain on three quotes: when you use Claude, the model's answer takes most of the time.
+
 ## Put your own copy online
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/Martes-AI/analisi-preventivi)

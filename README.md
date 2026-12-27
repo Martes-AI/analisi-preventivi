@@ -130,6 +130,26 @@ flowchart LR
 - **Ogni voce ha la sua fonte.** Un clic apre il documento sulla riga giusta.
 - **Un motore solo.** La pagina e il server usano lo stesso file `motore.wasm`, quindi danno gli stessi risultati.
 
+## Perché Rust
+
+I conti decidono a chi va un ordine da 40.000 €, quindi il linguaggio l'abbiamo scelto per gli errori che impedisce.
+
+| Cosa ci serviva | Cosa fa Rust qui |
+|---|---|
+| Gli stessi numeri nella pagina e dentro Claude | Si compila in un solo file WebAssembly, `motore.wasm`, che gira nel browser e sul server. I conti si scrivono e si testano una volta |
+| Preventivi al sicuro | Il motore non ha accesso a rete, file e orologio: riceve dei dati e restituisce un risultato. Una prova automatica lo controlla |
+| Importi esatti | Gli importi sono centesimi interi (`i64`), senza gli arrotondamenti dei numeri con la virgola |
+| Errori scoperti prima di andare online | Se aggiungi un colore al semaforo e dimentichi di gestirlo, il programma non si compila. Lo stesso vale per un dato che può mancare |
+| Poco da scaricare | Conti, lettura dei PDF e server MCP stanno in circa 310 KB compressi |
+
+**Perché non Python?** Nel browser avrebbe bisogno di un interprete da scaricare insieme alla pagina, oppure di una seconda versione dei conti da tenere allineata.
+
+**Perché non solo JavaScript?** Girerebbe da tutte e due le parti, e infatti la pagina è in JavaScript. Per i conti volevamo i controlli del compilatore.
+
+**È più veloce?** Su tre preventivi non te ne accorgi. Quando usi Claude, il tempo lo prende la risposta del modello.
+
+Per cambiare le regole non devi conoscere Rust: stanno nei [file CSV](#mettici-le-tue-regole).
+
 ## Come sono fatti i conti
 
 ```
@@ -206,10 +226,6 @@ netlify/functions     la funzione che risponde a /mcp
 public                la pagina: HTML, CSS e JavaScript senza framework
 strumenti             avvio, compilazione, PDF di prova, immagini di questo README
 ```
-
-**Perché Rust.** Lo stesso codice gira nel browser e sul server, quindi i conti si scrivono e si testano una volta.
-Molti errori escono in compilazione.
-Su tre preventivi non aspettarti differenze di velocità rispetto ad altri linguaggi: quando usi Claude, il tempo lo prende la risposta del modello.
 
 ## Chi l'ha fatta
 

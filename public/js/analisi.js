@@ -143,11 +143,6 @@ async function carica(file) {
   if (daScrivere.length) apriModulo(daScrivere[0]);
 }
 
-function usaEsempi() {
-  avvisa([]);
-  for (const p of demo.preventivi) aggiungi({ preventivo: p });
-}
-
 function apriModulo({ file, preventivo, manca } = {}) {
   const modulo = $('#modulo form');
   modulo.reset();
@@ -218,7 +213,6 @@ export function preparaAnalisi(funzione, dati) {
   for (const d of demo.documenti) aggiungiDocumento(d, d.file && `/documenti/${d.file}`);
   preparaTrascinamento();
   $('#file').addEventListener('change', (e) => { carica([...e.target.files]); e.target.value = ''; });
-  $('#esempi').addEventListener('click', usaEsempi);
   $('#a-mano').addEventListener('click', () => apriModulo());
   $('#regole').addEventListener('click', () => apriFonte({ documento: 'regole-acquisti', righe: [] }));
   $('#modulo form').addEventListener('submit', inviaModulo);
