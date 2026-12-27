@@ -162,7 +162,10 @@ body:has(.con-chat) > :is(header, main, footer) { max-width: 1560px; }
 #ipotesi span { margin-right: 14px; font-weight: 500; }
 #ipotesi .testo { padding: 0; }
 .supposta { color: var(--green); font-style: italic; }
-#chat-altrove { margin-top: 0; border-top: 0; }
+#collega { display: grid; gap: 16px; padding: 22px 24px; border: 1px solid var(--border); border-radius: 8px; background: var(--card); font-size: 16px; }
+#collega h2 { font-size: 26px; }
+#collega ol { display: grid; gap: 14px; padding-left: 20px; }
+#collega .comando { margin-top: 8px; }
 html[data-pagina=calcolatore] #analisi { display: none; }
 
 /* Scheda 2 */

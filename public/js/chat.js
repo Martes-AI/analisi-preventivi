@@ -117,8 +117,12 @@ async function manda(testo) {
 }
 
 export async function preparaChat() {
-  $('#chat-altrove').hidden = IN_CASA;
-  if (!IN_CASA) return;
+  if (!IN_CASA) {
+    // Online non c'è nessun Claude da usare: si spiega come collegare il proprio.
+    $('#analisi').classList.add('con-chat');
+    $('#collega').hidden = false;
+    return;
+  }
   const r = await fetch('/api/agente');
   if (!r.headers.get('content-type')?.includes('json')) return;
   const { pronto, piano, manca, spenta } = await r.json();

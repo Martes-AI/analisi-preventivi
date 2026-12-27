@@ -25,7 +25,7 @@ const PDF = await Promise.all(['A', 'B', 'C'].map(async (l) => {
   return { nome, dati: (await readFile(`public/documenti/${nome}`)).toString('base64') };
 }));
 
-async function apri(scheda = '', opzioni = {}) {
+async function apri(scheda = '', opzioni = {}, casa = indirizzo) {
   const contesto = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', ...opzioni });
   const p = await contesto.newPage();
   p.errori = [];
@@ -33,7 +33,7 @@ async function apri(scheda = '', opzioni = {}) {
   p.on('pageerror', (e) => p.errori.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') p.errori.push(m.text()); });
   p.on('request', (r) => p.richieste.push(r));
-  await p.goto(`${indirizzo}/${scheda}`);
+  await p.goto(`${casa}/${scheda}`);
   await p.waitForSelector('body[data-pronta]');
   return p;
 }
@@ -406,6 +406,19 @@ const prove = {
     await p.waitForSelector('body[data-pronta]');
     assert.equal(new URL(p.url()).pathname, '/calcolatore', 'un vecchio link con # non funziona più');
     assert.equal(await p.textContent('#totale'), '26 h 30');
+    return p;
+  },
+
+  async 'online si chiede di collegare il proprio Claude e non parte niente'() {
+    // Un nome diverso da localhost: per la pagina è come essere online.
+    const p = await apri('', {}, `http://online.localhost:${porta}`);
+    await caricaTre(p);
+    assert.ok(await p.locator('#collega').isVisible());
+    assert.ok(await p.locator('#chat').isHidden());
+    assert.ok(p.richieste.every((r) => !r.url().includes('/api/agente')));
+    await foto(p, 'online');
+    await p.setViewportSize({ width: 360, height: 740 });
+    await senzaScorrimento(p, 'online al telefono');
     return p;
   },
 

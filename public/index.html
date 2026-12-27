@@ -68,14 +68,20 @@
           <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
         </div>
       </details>
-      <details id="chat-altrove" class="claude" hidden>
-        <summary>Prova la chat con l’agente</summary>
-        <div>
-          <p>L’agente apre i documenti, fa rifare i conti e prepara la mail d’ordine. Gira solo sul tuo computer, con il tuo Claude: qui online non c’è.</p>
-          <p>Come si avvia è spiegato nel <a href="https://github.com/Martes-AI/analisi-preventivi#la-chat-con-lagente">codice dell’app</a>.</p>
-        </div>
-      </details>
       </div>
+
+      <aside id="collega" aria-labelledby="collega-titolo" hidden>
+        <h2 id="collega-titolo">Collega il tuo Claude</h2>
+        <p>C’è anche un agente: apre i documenti, fa rifare i conti e prepara l’ordine. Lavora con il tuo abbonamento, quindi si avvia sul tuo computer e non da questo sito.</p>
+        <ol>
+          <li><a href="https://github.com/Martes-AI/analisi-preventivi/archive/refs/heads/main.zip">Scarica l’app</a> e apri il terminale nella sua cartella.</li>
+          <li>Entra con il tuo account Claude:
+            <span class="comando"><code id="login">claude auth login</code><button type="button" data-copia="#login">Copia</button></span></li>
+          <li>Avvia l’app e apri <strong>localhost:8787</strong>:
+            <span class="comando"><code id="avvio">node strumenti/server.mjs</code><button type="button" data-copia="#avvio">Copia</button></span></li>
+        </ol>
+        <p class="piccolo">Servono <a href="https://nodejs.org">Node.js</a> e <a href="https://code.claude.com/docs/en/setup">Claude Code</a>. Il login lo fai con Claude: questa app non vede la tua password. <a href="https://github.com/Martes-AI/analisi-preventivi#la-chat-con-lagente">Istruzioni complete</a></p>
+      </aside>
 
       <aside id="chat" aria-label="Chat con l’agente" hidden>
         <header><h2>Agente acquisti</h2><p id="chat-conto"></p></header>
