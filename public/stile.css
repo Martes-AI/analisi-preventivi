@@ -107,7 +107,14 @@ button.testo:hover { color: var(--green); text-decoration-color: currentColor; }
 
 .claude { margin-top: 48px; border-block: 1px solid var(--border); }
 summary { padding: 16px 0; font-weight: 500; }
-.claude > div { display: grid; gap: 12px; max-width: 760px; padding-bottom: 24px; }
+.modi { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px 40px; padding: 8px 0 28px; font-size: 16px; }
+.modi section { display: grid; align-content: start; gap: 12px; min-width: 0; }
+.modi h3 { font-size: 24px; }
+.modi h4 { margin: 8px 0 -8px; font-size: 16px; font-weight: 600; }
+.giro { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 15px; font-weight: 500; }
+.giro span { padding: 9px 12px; border: 1px solid var(--border-2); border-radius: 3px; background: var(--card); white-space: nowrap; }
+.giro .app { border-color: var(--green); background: var(--green-soft); color: var(--green); }
+.giro svg { flex: 0 1 26px; min-width: 14px; fill: none; stroke: var(--text-2); stroke-width: 1.3; }
 .comando { display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-radius: 3px; background: var(--paper-2); }
 .comando code { flex: 1; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
 .comando button { padding: 8px 14px; border: 1px solid var(--border-2); border-radius: 3px; background: var(--card); font-size: 15px; }

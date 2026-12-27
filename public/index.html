@@ -60,12 +60,26 @@
       </div>
 
       <details class="claude">
-        <summary>Usala dentro Claude</summary>
-        <div>
-          <p>In Claude apri Impostazioni, Connettori, «Aggiungi connettore personalizzato» e incolla questo indirizzo. Il login resta tra te e Claude.</p>
-          <p class="comando"><code id="indirizzo" data-comando="INDIRIZZO"></code><button type="button" data-copia="#indirizzo">Copia</button></p>
-          <p>Con Claude Code basta un comando:</p>
-          <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
+        <summary>Due modi per usarla con Claude</summary>
+        <div class="modi">
+          <section>
+            <h3>Da Claude, con MCP</h3>
+            <p class="giro" role="img" aria-label="Tu scrivi a Claude, Claude chiede i conti a questa app"><span>Tu</span><svg viewBox="0 0 20 12"><path d="M1 6h17M14 2l4 4-4 4"/></svg><span>Claude</span><svg viewBox="0 0 20 12"><path d="M1 3.5h17M15 .8l3 2.7-3 2.7M19 8.5H2M5 5.8 2 8.5l3 2.7"/></svg><span class="app">Questa app</span></p>
+            <p>Resti nella chat di Claude. Quando serve un conto, Claude manda i dati a questa app, riceve i numeri con le fonti e ti risponde. Usi il tuo account Claude, e l’app non lo vede.</p>
+            <p>Apri i <a href="https://claude.ai/customize/connectors">connettori di Claude</a>, aggiungine uno personalizzato e incolla questo indirizzo. Non serve un login.</p>
+            <p class="comando"><code id="indirizzo" data-comando="INDIRIZZO"></code><button type="button" data-copia="#indirizzo">Copia</button></p>
+            <p>Con Claude Code basta un comando:</p>
+            <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
+            <p class="piccolo">Qui valgono le regole di partenza. I dati del conto passano dal server dell’app, che non li salva.</p>
+          </section>
+          <section>
+            <h3>Dall’app, in localhost</h3>
+            <p class="giro" role="img" aria-label="Tu scrivi a questa app, che passa la domanda al tuo Claude"><span>Tu</span><svg viewBox="0 0 20 12"><path d="M1 6h17M14 2l4 4-4 4"/></svg><span class="app">Questa app</span><svg viewBox="0 0 20 12"><path d="M1 3.5h17M15 .8l3 2.7-3 2.7M19 8.5H2M5 5.8 2 8.5l3 2.7"/></svg><span>Il tuo Claude</span></p>
+            <p>Avvii l’app sul tuo computer e trovi la chat accanto alle schede. Risponde Claude Code, con il tuo login e il tuo abbonamento.</p>
+            <p id="modo-qui"></p>
+            <h4>Perché la chat non c’è online?</h4>
+            <p>Chi apre il link userebbe l’abbonamento di chi ha pubblicato l’app. Anthropic lo vieta: ognuno entra con il proprio account. <a href="https://code.claude.com/docs/en/legal-and-compliance">Leggi le regole</a></p>
+          </section>
         </div>
       </details>
       </div>

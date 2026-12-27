@@ -2,10 +2,9 @@
 // parla con strumenti/agente/, che usa il Claude Code di chi l'ha avviata.
 
 import { mostraIpotesi, preventiviInPagina } from './analisi.js';
-import { $, el } from './dom.js';
+import { $, IN_CASA, el } from './dom.js';
 import { apriFonte } from './fonti.js';
 
-const IN_CASA = ['localhost', '127.0.0.1'].includes(location.hostname);
 const MANCA = {
   claude: 'Per la chat serve Claude Code su questo computer. Installalo, poi ricarica la pagina.',
   login: 'Claude Code non è collegato. Nel terminale scrivi «claude auth login», poi ricarica la pagina.',

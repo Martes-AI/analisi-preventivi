@@ -1,7 +1,7 @@
 import { preparaAnalisi } from './analisi.js';
 import { preparaCalcolatore } from './calcolatore.js';
 import { preparaChat } from './chat.js';
-import { $ } from './dom.js';
+import { $, IN_CASA } from './dom.js';
 import { creaMotore } from './motore.js';
 import { preparaPagine } from './pagine.js';
 
@@ -11,7 +11,11 @@ for (const dialogo of document.querySelectorAll('dialog')) {
   });
 }
 
-const indirizzo = `${location.origin}/mcp`;
+// Claude si collega da internet: localhost non lo raggiunge, quindi anche in locale si dà l'indirizzo online.
+const indirizzo = `${IN_CASA ? 'https://analisi-preventivi.netlify.app' : location.origin}/mcp`;
+$('#modo-qui').textContent = IN_CASA
+  ? 'È il modo che stai usando adesso.'
+  : 'I passaggi sono nel riquadro «Collega il tuo Claude» di questa pagina.';
 for (const c of document.querySelectorAll('[data-comando]')) c.textContent = c.dataset.comando.replace('INDIRIZZO', indirizzo);
 for (const b of document.querySelectorAll('[data-copia]')) {
   b.addEventListener('click', async () => {

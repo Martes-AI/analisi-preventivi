@@ -1,5 +1,8 @@
 // Piccoli aiuti per costruire la pagina. Il testo passa sempre da textContent: niente HTML dai file caricati.
 
+/** L'app gira sul computer di chi la usa, e non online. */
+export const IN_CASA = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
+
 export const $ = (selettore, dentro = document) => dentro.querySelector(selettore);
 
 export function el(nome, attributi = {}, ...figli) {

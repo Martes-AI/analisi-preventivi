@@ -486,6 +486,26 @@ const prove = {
     return p;
   },
 
+  async 'i due modi per usarla con Claude'() {
+    const p = await apri();
+    await p.click('.claude summary');
+    // In locale l'indirizzo per i connettori è quello online: Claude non raggiunge localhost.
+    assert.equal(await p.textContent('#indirizzo'), 'https://analisi-preventivi.netlify.app/mcp');
+    assert.match(await p.textContent('#modo-qui'), /stai usando adesso/);
+    await foto(p, 'due-modi', { fullPage: true });
+    await p.setViewportSize({ width: 360, height: 740 });
+    await senzaScorrimento(p, 'due modi al telefono');
+    await foto(p, 'telefono-due-modi', { fullPage: true });
+    await p.click('#regole');
+    await senzaScorrimento(p, 'regole al telefono');
+    await foto(p, 'telefono-regole');
+    const o = await apri('', { colorScheme: 'dark' }, `http://online.localhost:${porta}`);
+    await o.click('.claude summary');
+    assert.match(await o.textContent('#modo-qui'), /Collega il tuo Claude/);
+    await foto(o, 'due-modi-online', { fullPage: true });
+    return o;
+  },
+
   async 'il calcolatore ha il suo indirizzo e i preventivi restano'() {
     const p = await apri();
     await caricaTre(p);
