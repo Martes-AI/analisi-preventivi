@@ -1,7 +1,7 @@
 //! Quello che l'azienda sa già di un fornitore, e come si aggiunge a un preventivo.
 
 use crate::preventivi::{Fonte, Fonti, Offerta, Regole, Storico};
-use crate::{Esito, errore, giorni};
+use crate::{Esito, errore, euro_in_cent, giorni};
 use serde::{Deserialize, Serialize};
 
 pub const FRANCO_FABBRICA: &str = "Franco fabbrica";
@@ -20,6 +20,17 @@ pub struct Preventivo {
     pub garanzia_mesi: u32,
     pub riga_totale: usize,
     pub riga_consegna: usize,
+}
+
+/// Un preventivo scritto a mano di un fornitore in archivio: il resto lo aggiunge l'archivio.
+#[derive(Debug, Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PreventivoAMano {
+    pub fornitore: String,
+    pub totale_euro: f64,
+    pub consegna_giorni: u32,
+    /// Serve per il peso della spedizione.
+    pub quantita: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -61,33 +72,50 @@ pub struct Archivio {
 impl Archivio {
     /// Il nome in archivio di un fornitore: «Fornitore A S.r.l.» è «Fornitore A».
     pub fn riconosci(&self, nome: &str) -> Option<&Condizioni> {
+        let nome = nome.trim().to_lowercase();
         self.condizioni.iter().find(|c| {
-            nome.strip_prefix(c.fornitore.as_str())
+            nome.strip_prefix(c.fornitore.to_lowercase().as_str())
                 .is_some_and(|resto| resto.is_empty() || resto.starts_with(' '))
         })
     }
 
     /// Aggiunge a un preventivo trasporto, attrezzaggio e storico, ognuno con la sua fonte.
     pub fn completa(&self, p: &Preventivo) -> Esito<Offerta> {
-        let Some(c) = self.riconosci(&p.fornitore) else {
-            return errore(format!("«{}» non è nell'archivio: servono i dati a mano.", p.fornitore));
+        let nel_pdf = |riga| Some(Fonte { documento: p.documento.clone(), righe: vec![riga] });
+        let mut offerta = self.offerta(&p.fornitore, p.quantita, p.totale_cent, p.consegna_giorni)?;
+        offerta.fonti.prezzo = nel_pdf(p.riga_totale);
+        offerta.fonti.consegna = nel_pdf(p.riga_consegna);
+        Ok(offerta)
+    }
+
+    /// Come `completa`, ma prezzo e consegna li ha scritti una persona e restano senza fonte.
+    pub fn completa_a_mano(&self, p: &PreventivoAMano) -> Esito<Offerta> {
+        if p.quantita == 0 {
+            return errore(format!("{}: i pezzi devono essere almeno uno.", p.fornitore));
+        }
+        let totale = euro_in_cent(p.totale_euro, &format!("{}, totale", p.fornitore))?;
+        self.offerta(&p.fornitore, p.quantita, totale, p.consegna_giorni)
+    }
+
+    fn offerta(&self, fornitore: &str, quantita: u32, totale_cent: i64, consegna_giorni: u32) -> Esito<Offerta> {
+        let Some(c) = self.riconosci(fornitore) else {
+            return errore(format!("«{fornitore}» non è nell'archivio: servono i dati a mano."));
         };
         let (trasporto_cent, fonte_trasporto) = if c.resa == FRANCO_FABBRICA {
-            self.trasporto(&c.sede, p.quantita)?
+            self.trasporto(&c.sede, quantita)?
         } else {
             (0, c.fonte_resa.clone())
         };
         let (storico, fonte_storico) = self.storico(&c.fornitore)?;
-        let nel_pdf = |riga| Some(Fonte { documento: p.documento.clone(), righe: vec![riga] });
         Ok(Offerta {
             fornitore: c.fornitore.clone(),
-            totale_cent: p.totale_cent,
-            consegna_giorni: p.consegna_giorni,
+            totale_cent,
+            consegna_giorni,
             trasporto_cent,
             attrezzaggio_cent: c.attrezzaggio_cent,
             fonti: Fonti {
-                prezzo: nel_pdf(p.riga_totale),
-                consegna: nel_pdf(p.riga_consegna),
+                prezzo: None,
+                consegna: None,
                 trasporto: Some(fonte_trasporto),
                 attrezzaggio: Some(c.fonte_attrezzaggio.clone()),
                 storico: storico.is_some().then_some(fonte_storico),

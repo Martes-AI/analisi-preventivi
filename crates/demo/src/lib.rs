@@ -2,27 +2,15 @@
 //!
 //! I file in `dati/` finiscono dentro il programma in compilazione: non c'è un database da gestire.
 
-use motore::archivio::{Archivio, Condizioni, Consegna, Corriere, Preventivo};
+use motore::archivio::{Archivio, Preventivo};
 use motore::collo_di_bottiglia::{Passaggio, Tipo};
+use motore::formatta_euro;
 use motore::preventivi::{Fonte, Regole};
-use motore::{formatta_euro, giorni};
 use serde::Serialize;
+pub use tabelle::Documento;
+use tabelle::{RigaConsegna, RigaCorriere, RigaFornitore, Tabelle};
 
 pub const AZIENDA: &str = "Concessionario Aurelia";
-const CONSEGNE: &str = "storico-consegne";
-const CORRIERI: &str = "tabella-corrieri";
-
-/// Un documento che si può aprire per controllare un numero.
-#[derive(Debug, Clone, Serialize)]
-pub struct Documento {
-    pub nome: String,
-    pub titolo: String,
-    /// L'originale da scaricare, se è un PDF.
-    pub file: Option<String>,
-    /// I nomi delle colonne, se è una tabella.
-    pub colonne: Vec<String>,
-    pub righe: Vec<Vec<String>>,
-}
 
 macro_rules! dati {
     ($file:literal) => {
@@ -67,11 +55,6 @@ fn stringhe(v: &[&str]) -> Vec<String> {
     v.iter().map(|s| (*s).to_string()).collect()
 }
 
-/// `2026-02-10` diventa `10/02/2026`.
-fn data_italiana(iso: &str) -> String {
-    iso.rsplit('-').collect::<Vec<_>>().join("/")
-}
-
 /// Le righe dell'articolo `n` delle condizioni generali: il titolo e il testo che segue.
 fn articolo(righe: &[Vec<String>], n: &str) -> Vec<usize> {
     let titolo = |r: &Vec<String>| {
@@ -92,36 +75,11 @@ pub fn documenti() -> Vec<Documento> {
         colonne: Vec::new(),
         righe: righe_tsv(testo),
     };
-    let tabella = |nome: &str, titolo: &str, colonne: &[&str], righe| Documento {
-        nome: nome.to_string(),
-        titolo: titolo.to_string(),
-        file: None,
-        colonne: stringhe(colonne),
-        righe,
-    };
     let mut tutti: Vec<Documento> = PREVENTIVI.iter().map(|p| pdf("preventivo", "Preventivo", p)).collect();
     tutti.extend(CONDIZIONI.iter().map(|c| pdf("condizioni", "Condizioni generali", c)));
-    tutti.push(tabella(
-        CONSEGNE,
-        "Storico delle consegne 2026",
-        &["Fornitore", "Ordine", "Articolo", "Prevista", "Arrivata", "Ritardo", "Urgenze"],
-        righe_csv(dati!("consegne.csv"))
-            .map(|r| {
-                let ritardo = giorni::ritardo(r[3], r[4]).expect("dati/consegne.csv: data non valida");
-                let ritardo = if ritardo == 1 { "1 giorno".into() } else { format!("{ritardo} giorni") };
-                let (prevista, arrivata) = (data_italiana(r[3]), data_italiana(r[4]));
-                stringhe(&[r[0], r[1], r[2], &prevista, &arrivata, &ritardo, &formatta_euro(cent(r[6]))])
-            })
-            .collect(),
-    ));
-    tutti.push(tabella(
-        CORRIERI,
-        "Tabella corrieri",
-        &["Partenza", "Arrivo", "Oltre kg", "Fino a kg", "Prezzo"],
-        righe_csv(dati!("corrieri.csv"))
-            .map(|r| stringhe(&[r[0], r[1], r[2], r[3], &formatta_euro(cent(r[4]))]))
-            .collect(),
-    ));
+    let tabelle = tabelle();
+    tutti.push(tabelle.documento_consegne("Storico delle consegne 2026"));
+    tutti.push(tabelle.documento_corrieri());
     tutti.push(documento_regole(&regole()));
     tutti
 }
@@ -177,43 +135,53 @@ pub fn regole() -> Regole {
     }
 }
 
+/// Fornitori, consegne e corrieri di esempio. Sono gli stessi del file Excel da scaricare.
+pub fn tabelle() -> Tabelle {
+    let testo = |c: &str| c.to_string();
+    Tabelle {
+        fornitori: righe_csv(dati!("fornitori.csv"))
+            .map(|r| RigaFornitore {
+                nome: testo(r[0]),
+                sede: testo(r[1]),
+                resa: testo(r[2]),
+                attrezzaggio_cent: cent(r[3]),
+            })
+            .collect(),
+        consegne: righe_csv(dati!("consegne.csv"))
+            .map(|r| RigaConsegna {
+                fornitore: testo(r[0]),
+                ordine: testo(r[1]),
+                articolo: testo(r[2]),
+                prevista: testo(r[3]),
+                effettiva: testo(r[4]),
+                urgenze_cent: cent(r[6]),
+            })
+            .collect(),
+        corrieri: righe_csv(dati!("corrieri.csv"))
+            .map(|r| RigaCorriere {
+                partenza: testo(r[0]),
+                arrivo: testo(r[1]),
+                oltre_kg: intero(r[2]),
+                fino_a_kg: intero(r[3]),
+                prezzo_cent: cent(r[4]),
+            })
+            .collect(),
+    }
+}
+
+/// Le tabelle di esempio. La fonte di resa e attrezzaggio è l'articolo delle condizioni generali.
 pub fn archivio() -> Archivio {
     let documenti = documenti();
     let fonte = |nome: &str, n: &str| {
         let d = documenti.iter().find(|d| d.nome == nome).expect("dati/fornitori.csv: documento sconosciuto");
         Fonte { documento: nome.to_string(), righe: articolo(&d.righe, n) }
     };
-    Archivio {
-        condizioni: righe_csv(dati!("fornitori.csv"))
-            .map(|r| Condizioni {
-                fornitore: r[0].into(),
-                sede: r[1].into(),
-                resa: r[2].into(),
-                attrezzaggio_cent: cent(r[3]),
-                fonte_resa: fonte(r[4], r[5]),
-                fonte_attrezzaggio: fonte(r[4], r[6]),
-            })
-            .collect(),
-        consegne: righe_csv(dati!("consegne.csv"))
-            .map(|r| Consegna {
-                fornitore: r[0].into(),
-                prevista: r[3].into(),
-                effettiva: r[4].into(),
-                urgenze_cent: cent(r[6]),
-            })
-            .collect(),
-        corrieri: righe_csv(dati!("corrieri.csv"))
-            .map(|r| Corriere {
-                partenza: r[0].into(),
-                oltre_kg: intero(r[2]),
-                fino_a_kg: intero(r[3]),
-                prezzo_cent: cent(r[4]),
-            })
-            .collect(),
-        regole: regole(),
-        documento_consegne: CONSEGNE.into(),
-        documento_corrieri: CORRIERI.into(),
+    let mut archivio = tabelle().archivio(regole());
+    for (c, r) in archivio.condizioni.iter_mut().zip(righe_csv(dati!("fornitori.csv"))) {
+        c.fonte_resa = fonte(r[4], r[5]);
+        c.fonte_attrezzaggio = fonte(r[4], r[6]);
     }
+    archivio
 }
 
 /// I passaggi di esempio del Calcolatore.

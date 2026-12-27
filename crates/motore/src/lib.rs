@@ -29,7 +29,7 @@ pub(crate) fn errore<T>(testo: impl Into<String>) -> Esito<T> {
 }
 
 /// Il massimo accettato per un importo: dieci miliardi di euro. Tiene le somme lontane dall'overflow.
-const MASSIMO_CENT: i64 = 1_000_000_000_000;
+pub const MASSIMO_CENT: i64 = 1_000_000_000_000;
 
 pub fn euro_in_cent(euro: f64, cosa: &str) -> Esito<i64> {
     if !euro.is_finite() || euro < 0.0 {

@@ -1,0 +1,11 @@
+[package]
+name = "tabelle"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+motore.workspace = true
+roxmltree = { version = "0.21", default-features = false, features = ["std"] }
+serde.workspace = true
+zip = { version = "9.1", default-features = false, features = ["deflate"] }

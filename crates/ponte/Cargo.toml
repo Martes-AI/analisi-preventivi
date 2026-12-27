@@ -9,6 +9,7 @@ demo.workspace = true
 lettura-pdf.workspace = true
 mcp.workspace = true
 motore.workspace = true
+tabelle.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 

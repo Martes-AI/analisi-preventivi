@@ -6,5 +6,6 @@ license.workspace = true
 
 [dependencies]
 motore.workspace = true
+tabelle.workspace = true
 serde.workspace = true
 

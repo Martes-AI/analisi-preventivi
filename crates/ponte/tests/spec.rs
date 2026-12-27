@@ -301,3 +301,98 @@ fn il_documento_delle_regole_mostra_i_valori_usati() {
     regole["giorni_tolleranza"] = json!(1);
     assert_eq!(valori(&chiedi(json!({ "op": "regole", "regole": regole }))), ["20%", "1 giorno", "40.000 €", "2.400 g"]);
 }
+
+fn file(percorso: &str) -> Vec<u8> {
+    std::fs::read(format!("{}/../../{percorso}", env!("CARGO_MANIFEST_DIR"))).unwrap()
+}
+
+fn excel(percorso: &str) -> Value {
+    chiedi_con(json!({ "op": "leggi_excel" }), &file(percorso))
+}
+
+const ESEMPIO: &str = "public/documenti/Dati_Concessionario_Aurelia.xlsx";
+
+#[test]
+fn l_excel_di_esempio_ha_gli_stessi_dati_dell_app() {
+    let letto = excel(ESEMPIO)["ok"].clone();
+    assert_eq!(letto["avvisi"], json!([]));
+    assert_eq!(letto["tabelle"], serde_json::to_value(demo::tabelle()).unwrap(), "lancia strumenti/genera_excel.py");
+    let preventivi = chiedi(json!({ "op": "demo" }))["preventivi"].clone();
+    let c = chiedi(json!({ "op": "confronta", "preventivi": preventivi, "dati": letto["tabelle"] }));
+    let f = c["fornitori"].as_array().unwrap();
+    assert_eq!(riga(&f[0]), (3_800_000, 190_000, 160_000, 450_000, 4_600_000, "rosso".into()));
+    assert_eq!(c["consigliato"], "Fornitore B");
+    // Le fonti portano alle righe delle tabelle caricate.
+    let documenti = chiedi(json!({ "op": "dati", "dati": letto["tabelle"] }));
+    for (voce, atteso) in [("trasporto", "1.900 €"), ("attrezzaggio", "1.600 €"), ("storico", "A-101")] {
+        let fonte = &f[0]["fonti"][voce];
+        let d = documenti.as_array().unwrap().iter().find(|d| d["nome"] == fonte["documento"]).unwrap();
+        let prima = fonte["righe"][0].as_u64().unwrap() as usize;
+        assert!(d["righe"][prima].to_string().contains(atteso), "{voce}: {}", d["righe"][prima]);
+    }
+}
+
+#[test]
+fn l_excel_di_un_altra_azienda() {
+    let letto = excel("prove/excel/altra-azienda.xlsx")["ok"].clone();
+    let avvisi = letto["avvisi"].to_string();
+    assert!(avvisi.contains("Officina Sud") && avvisi.contains("non contati nello storico: 1"), "{avvisi}");
+    let dati = &letto["tabelle"];
+    assert_eq!(dati["consegne"].as_array().unwrap().len(), 3);
+    let preventivi = chiedi(json!({ "op": "demo" }))["preventivi"].clone();
+    let con = |p: Value, m: Value| chiedi_con(json!({ "op": "confronta", "preventivi": p, "manuali": m, "dati": dati }), &[]);
+    let a = con(json!([preventivi[0]]), json!([]))["ok"]["fornitori"][0].clone();
+    assert_eq!(riga(&a), (3_800_000, 210_000, 200_000, 50_000, 4_260_000, "rosso".into()));
+    assert!(con(json!([preventivi[1]]), json!([]))["errore"].as_str().unwrap().contains("Fornitore B"));
+    // Lo stesso preventivo scritto a mano: trasporto, attrezzaggio e storico li mette l'archivio.
+    let a_mano = |quantita: u32| {
+        json!([{ "fornitore": "fornitore a", "totale_euro": 38_000, "consegna_giorni": 15, "quantita": quantita }])
+    };
+    let m = con(json!([]), a_mano(1000))["ok"]["fornitori"][0].clone();
+    assert_eq!((&m["fornitore"], riga(&m)), (&json!("Fornitore A"), riga(&a)));
+    assert!(m["fonti"]["prezzo"].is_null() && !m["fonti"]["trasporto"].is_null());
+    assert!(con(json!([]), a_mano(0))["errore"].is_string());
+    assert!(con(json!([]), a_mano(5000))["errore"].as_str().unwrap().contains("tabella corrieri"));
+    let nome = |n: &str| chiedi(json!({ "op": "riconosci", "nome": n, "dati": dati }));
+    assert_eq!(nome("OFFICINA NORD S.r.l."), "Officina Nord");
+    assert!(nome("Fornitore").is_null() && nome("Fornitore B").is_null());
+}
+
+#[test]
+fn un_excel_sbagliato_dice_dove_correggere() {
+    let errore = excel("prove/excel/da-correggere.xlsx")["errore"].as_str().unwrap().to_string();
+    for atteso in [
+        "Fornitori, riga 2, Resa: scrivi «Franco fabbrica»",
+        "Fornitori, riga 3, Attrezzaggio: manca. Se è zero, scrivi 0.",
+        "Consegne, riga 2, Consegna effettiva: scrivi una data",
+        "Foglio «Corrieri»: manca la colonna Prezzo.",
+    ] {
+        assert!(errore.contains(atteso), "manca «{atteso}» in:\n{errore}");
+    }
+    let pdf = excel("public/documenti/Preventivo_Fornitore_A.pdf");
+    assert!(pdf["errore"].as_str().unwrap().contains(".xlsx"), "{pdf}");
+}
+
+#[test]
+fn i_dati_salvati_nel_browser_si_ricontrollano() {
+    let buoni = serde_json::to_value(demo::tabelle()).unwrap();
+    for (dove, valore) in [
+        ("/fornitori", json!([])),
+        ("/fornitori/0/nome", json!(" ")),
+        ("/fornitori/0/nome", json!("fornitore b")),
+        ("/fornitori/0/resa", json!("gratis")),
+        ("/fornitori/0/attrezzaggio_cent", json!(-1)),
+        ("/fornitori/0/sede", json!("x".repeat(500))),
+        ("/consegne/0/effettiva", json!("ieri")),
+        ("/consegne/0/effettiva", json!("2036-02-20")),
+        ("/consegne/0/urgenze_cent", json!(i64::MAX)),
+        ("/corrieri/0/fino_a_kg", json!(0)),
+        ("/corrieri/0/fino_a_kg", json!(1500)),
+    ] {
+        let mut dati = buoni.clone();
+        *dati.pointer_mut(dove).unwrap() = valore.clone();
+        let r = chiedi_con(json!({ "op": "dati", "dati": dati }), &[]);
+        assert!(r["errore"].is_string(), "{dove} = {valore}");
+    }
+    assert!(chiedi_con(json!({ "op": "dati", "dati": buoni }), &[])["errore"].is_null());
+}
