@@ -80,6 +80,15 @@ async function nienteTagliato(p, dove) {
   assert.deepEqual(tagliati, [], `${dove}: testo tagliato`);
 }
 
+const valoriRegole = (p) => p.$$eval('#regole-voci input', (l) => l.map((x) => x.value));
+
+/** Apre le regole, cambia quelle indicate e salva. */
+async function cambiaRegole(p, valori) {
+  await p.click('#regole');
+  for (const [nome, valore] of Object.entries(valori)) await p.fill(`#regole-voci [name=${nome}]`, valore);
+  await p.click('#regole-pannello button[type=submit]');
+}
+
 const prove = {
   async 'trascino i tre PDF: costo vero, semaforo e fonti'() {
     const p = await apri();
@@ -111,7 +120,7 @@ const prove = {
       await p.keyboard.press('Escape');
     }
     await p.click('#regole');
-    assert.match(await p.textContent('#fonte'), /50\.000 €/);
+    assert.deepEqual(await valoriRegole(p), ['20', '5', '50.000', '2.400']);
     await foto(p, 'regole');
     assert.ok(p.richieste.every((r) => r.method() === 'GET'), 'senza usare la chat, la pagina ha mandato qualcosa al server');
     return p;
@@ -390,6 +399,91 @@ const prove = {
       const r = await funzione(new Request('https://online.it/api/agente', { method }));
       assert.ok([404, 405].includes(r.status), `online /api/agente risponde ${r.status}`);
     }
+  },
+
+  async 'cambio le regole, le salvo e le ritrovo'() {
+    const p = await apri();
+    await caricaTre(p);
+    const semafori = async () => (await schede(p)).map((s) => s.split(' | ')[2]);
+    await cambiaRegole(p, { quota_ritardi_percento: '80', soglia_firma_euro: '40.000' });
+    assert.ok(await p.locator('#regole-pannello').isHidden());
+    assert.deepEqual(await semafori(), ['Giallo', 'Verde', 'Giallo']);
+    assert.equal(await p.textContent('#approva'), 'Approva: direzione');
+    assert.match(await p.textContent('.nota'), /più del 80% degli ordini in ritardo di oltre 5 giorni\./);
+    assert.equal(await p.textContent('#regole'), 'Regole modificate');
+
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    await caricaTre(p);
+    assert.deepEqual(await semafori(), ['Giallo', 'Verde', 'Giallo'], 'dopo aver ricaricato le regole sono tornate quelle di prima');
+    await p.click('#regole');
+    assert.deepEqual(await valoriRegole(p), ['80', '5', '40.000', '2.400']);
+    await foto(p, 'regole-modificate');
+
+    // Un valore sbagliato, o che non permette il conto, non si salva.
+    for (const [nome, valore, atteso] of [
+      ['giorni_tolleranza', 'tanti', /Giorni di tolleranza: scrivi un numero intero/], ['giorni_tolleranza', '', /numero intero/],
+      ['giorni_tolleranza', '2,5', /numero intero/], ['quota_ritardi_percento', '120', /da 0 a 100/], ['peso_pezzo_grammi', '9.000', /tabella corrieri/],
+    ]) {
+      const prima = await p.inputValue(`#regole-voci [name=${nome}]`);
+      await p.fill(`#regole-voci [name=${nome}]`, valore);
+      await p.click('#regole-pannello button[type=submit]');
+      assert.match(await p.textContent('#regole-errore'), atteso);
+      await p.fill(`#regole-voci [name=${nome}]`, prima);
+    }
+    await foto(p, 'regole-errore');
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await semafori(), ['Giallo', 'Verde', 'Giallo']);
+
+    await p.click('#regole');
+    await p.click('#regole-partenza');
+    assert.deepEqual(await semafori(), ['Rosso', 'Verde', 'Giallo']);
+    assert.equal(await p.textContent('#regole'), 'Regole usate');
+    assert.equal(await p.evaluate(() => localStorage.getItem('regole-v1')), null);
+
+    // Un peso fuori tabella salvato prima dei preventivi: si apre il modulo e si dice perché.
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    await cambiaRegole(p, { peso_pezzo_grammi: '9.000' });
+    await trascina(p, [PDF[0]]);
+    await p.waitForSelector('#modulo[open]');
+    assert.match(await p.textContent('#modulo-spiega'), /tabella corrieri non ha un prezzo/);
+    assert.equal(await p.inputValue('#modulo [name=totale_euro]'), '38.000');
+    return p;
+  },
+
+  async 'regole salvate male non bloccano la pagina'() {
+    const p = await apri();
+    for (const rotte of ['{', '{"quota_ritardi_percento":900}', '[]', '7']) {
+      await p.evaluate((r) => localStorage.setItem('regole-v1', r), rotte);
+      await p.reload();
+      await p.waitForSelector('body[data-pronta]');
+      assert.equal(await p.textContent('#regole'), 'Regole usate', rotte);
+    }
+    return p;
+  },
+
+  async 'la chat usa le regole cambiate e supera le bozze vecchie'() {
+    const p = await apri();
+    await caricaTre(p);
+    await chiedi(p, 'Occupatene tu');
+    await cambiaRegole(p, { quota_ritardi_percento: '80', soglia_firma_euro: '40.000' });
+    assert.match(await p.textContent('.bozza .stato'), /regole sono cambiate/);
+    assert.equal(await p.locator('.bozza >> text=Approva').count(), 0, 'si approva ancora un ordine nato con le regole vecchie');
+    await foto(p, 'chat-regole');
+    await chiedi(p, 'Quali regole usi?');
+    const risposta = await p.locator('.agente').last().textContent();
+    assert.match(risposta, /80%/);
+    assert.match(risposta, /Regole usate adesso: .*80%.*40\.000 €/);
+    assert.doesNotMatch(risposta, /Fornitore A è rosso/, 'con le regole nuove A non è più rosso');
+    assert.match(await p.locator('.bozza .stato').last().textContent(), /In attesa: direzione/);
+
+    await p.fill('#chat textarea', 'resta appeso');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#chat.occupata');
+    await cambiaRegole(p, { giorni_tolleranza: '1' });
+    assert.match(await p.textContent('#regole-errore'), /sta lavorando/);
+    return p;
   },
 
   async 'il calcolatore ha il suo indirizzo e i preventivi restano'() {

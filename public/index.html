@@ -56,7 +56,7 @@
         </div>
         <p id="ipotesi" hidden><span></span> <button id="dati-veri" class="testo" type="button">Torna ai dati veri</button></p>
         <div id="schede"></div>
-        <p class="nota">Costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine. Rosso: più del <span data-regola="quota_ritardi_percento">20</span>% degli ordini in ritardo di oltre <span data-regola="giorni_tolleranza">5</span> giorni.</p>
+        <p class="nota">Costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine. Rosso: più del <span data-regola="quota_ritardi_percento">20</span>% degli ordini in ritardo di oltre <span data-regola="giorni_tolleranza">5 giorni</span>.</p>
       </div>
 
       <details class="claude">
@@ -150,6 +150,19 @@
     </div>
   </dialog>
 
+  <dialog id="regole-pannello" aria-labelledby="regole-titolo">
+    <form class="pannello" novalidate>
+      <header><h2 id="regole-titolo">Regole dell’ufficio acquisti</h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
+      <div id="regole-voci"></div>
+      <p id="regole-errore" class="errore" role="alert"></p>
+      <div class="azioni">
+        <button class="pulsante" type="submit">Salva le regole</button>
+        <button id="regole-partenza" class="testo" type="button" hidden>Torna alle regole di partenza</button>
+      </div>
+      <p class="piccolo">Restano salvate in questo browser. Le usano le schede e l’agente.</p>
+    </form>
+  </dialog>
+
   <dialog id="modulo" aria-labelledby="modulo-titolo">
     <form class="pannello" novalidate>
       <header><h2 id="modulo-titolo">Un preventivo a mano</h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
@@ -165,7 +178,7 @@
         <legend>Storico, se c’è</legend>
         <div class="coppia">
           <label>Ordini passati<input name="ordini" type="text" inputmode="numeric" placeholder="0"></label>
-          <label><span>In ritardo di oltre <span data-regola="giorni_tolleranza">5</span> giorni</span><input name="in_ritardo" type="text" inputmode="numeric" placeholder="0"></label>
+          <label><span>In ritardo di oltre <span data-regola="giorni_tolleranza">5 giorni</span></span><input name="in_ritardo" type="text" inputmode="numeric" placeholder="0"></label>
           <label>Ritardo medio (giorni)<input name="giorni_medi_ritardo" type="text" inputmode="numeric" placeholder="0"></label>
           <label>Urgenze pagate in tutto (€)<input name="urgenze_totali_euro" type="text" inputmode="decimal" placeholder="0"></label>
         </div>

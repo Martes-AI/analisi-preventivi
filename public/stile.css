@@ -228,7 +228,17 @@ dialog::backdrop { background: rgba(14, 16, 15, .45); }
 .pannello { padding: 24px clamp(18px, 3vw, 32px) 32px; }
 .pannello header { display: flex; align-items: start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
 .pannello h2 { font-size: 28px; overflow-wrap: anywhere; }
-#fonte { width: min(800px, 100%); height: 100dvh; margin: 0 0 0 auto; }
+#fonte, #regole-pannello { width: min(800px, 100%); height: 100dvh; margin: 0 0 0 auto; }
+#regole-pannello { width: min(640px, 100%); }
+#regole-pannello .errore { margin-top: 18px; }
+#regole-pannello .azioni { margin: 24px 0 14px; }
+#regole-voci label { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 16px 0; border-top: 1px solid var(--border); }
+#regole-voci label:last-child { border-bottom: 1px solid var(--border); }
+#regole-voci strong { display: block; font-weight: 500; }
+#regole-voci small { display: block; margin-top: 2px; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+.quanto { position: relative; flex: 0 0 148px; }
+.quanto input { padding-right: 62px; text-align: right; font-variant-numeric: tabular-nums; }
+.quanto > span { position: absolute; left: calc(100% - 54px); top: 50%; translate: 0 -50%; color: var(--text-2); font-size: 15px; pointer-events: none; }
 #fonte .pannello { padding-top: 0; }
 #fonte header { position: sticky; top: 0; z-index: 1; align-items: center; margin-bottom: 8px; padding: 20px 0 14px; background: var(--card); }
 #fonte-corpo { overflow-x: auto; margin-bottom: 24px; }
@@ -268,6 +278,10 @@ footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4p
 }
 
 @media (max-width: 560px) {
+  #regole-voci label { flex-direction: column; align-items: stretch; gap: 10px; }
+  .quanto { flex: none; }
+  .quanto input { padding-left: 12px; text-align: left; }
+  .quanto > span { left: auto; right: 12px; }
   /* Sopra il nome e il tema, sotto le schede e il codice. */
   .testata { flex-wrap: wrap; row-gap: 6px; padding-block: 14px 6px; }
   .testata::after { content: ''; order: 1; width: 100%; }

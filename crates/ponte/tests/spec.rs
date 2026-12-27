@@ -250,3 +250,54 @@ fn un_ipotesi_cambia_solo_la_voce_chiesta() {
     assert!(con(json!([{ "fornitore": "Fornitore Z", "totale_euro": 1 }]))["errore"].as_str().unwrap().contains("Fornitore Z"));
     assert!(con(json!([{ "fornitore": "Fornitore A", "trasporto_euro": -5 }]))["errore"].is_string());
 }
+
+/// I tre preventivi con una regola cambiata.
+fn con_regola(chiave: &str, valore: i64) -> Value {
+    let demo = chiedi(json!({ "op": "demo" }));
+    let mut regole = demo["regole"].clone();
+    regole[chiave] = json!(valore);
+    chiedi_con(json!({ "op": "confronta", "preventivi": demo["preventivi"], "regole": regole }), &[])
+}
+
+#[test]
+fn le_regole_cambiate_cambiano_il_risultato() {
+    let semafori = |r: &Value| {
+        r["ok"]["fornitori"].as_array().unwrap().iter().map(|f| f["semaforo"].as_str().unwrap().to_string()).collect::<Vec<_>>()
+    };
+    // Con il 75% di ritardi ammessi A non è più rosso, ma costa ancora di più. «Più del» esclude il valore esatto.
+    assert_eq!(semafori(&con_regola("quota_ritardi_percento", 75)), ["giallo", "verde", "giallo"]);
+    assert_eq!(semafori(&con_regola("quota_ritardi_percento", 74)), ["rosso", "verde", "giallo"]);
+    // Senza tolleranza anche il giorno di ritardo di C conta: 1 ordine su 2.
+    assert_eq!(semafori(&con_regola("giorni_tolleranza", 0)), ["rosso", "verde", "rosso"]);
+    let approva = |cent| con_regola("soglia_firma_cent", cent)["ok"]["fornitori"][1]["approva"].clone();
+    assert_eq!((approva(4_120_000), approva(4_120_001)), (json!("direzione"), json!("responsabile acquisti")));
+    // Un pezzo più leggero cambia fascia nella tabella dei corrieri.
+    assert_ne!(con_regola("peso_pezzo_grammi", 1_500)["ok"]["fornitori"][0]["trasporto_cent"], 190_000);
+}
+
+#[test]
+fn le_regole_sbagliate_si_rifiutano() {
+    for (chiave, valore) in [
+        ("quota_ritardi_percento", 101),
+        ("giorni_tolleranza", 366),
+        ("giorni_tolleranza", -1),
+        ("soglia_firma_cent", -1),
+        ("peso_pezzo_grammi", 0),
+        ("inventata", 1),
+    ] {
+        assert!(con_regola(chiave, valore)["errore"].is_string(), "{chiave} = {valore}");
+    }
+}
+
+#[test]
+fn il_documento_delle_regole_mostra_i_valori_usati() {
+    let demo = chiedi(json!({ "op": "demo" }));
+    let mut regole = demo["regole"].clone();
+    let partenza = chiedi(json!({ "op": "regole", "regole": regole }));
+    assert!(demo["documenti"].as_array().unwrap().contains(&partenza));
+    let valori = |d: &Value| d["righe"].as_array().unwrap().iter().map(|r| r[1].as_str().unwrap().to_string()).collect::<Vec<_>>();
+    assert_eq!(valori(&partenza), ["20%", "5 giorni", "50.000 €", "2.400 g"]);
+    regole["soglia_firma_cent"] = json!(4_000_000);
+    regole["giorni_tolleranza"] = json!(1);
+    assert_eq!(valori(&chiedi(json!({ "op": "regole", "regole": regole }))), ["20%", "1 giorno", "40.000 €", "2.400 g"]);
+}

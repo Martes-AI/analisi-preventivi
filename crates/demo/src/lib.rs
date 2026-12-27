@@ -122,22 +122,28 @@ pub fn documenti() -> Vec<Documento> {
             .map(|r| stringhe(&[r[0], r[1], r[2], r[3], &formatta_euro(cent(r[4]))]))
             .collect(),
     ));
-    tutti.push(tabella(
-        "regole-acquisti",
-        "Regole dell'ufficio acquisti",
-        &["Regola", "Valore", "Come si usa"],
-        righe_csv(dati!("regole.csv"))
-            .map(|r| {
-                let valore = match r[3] {
-                    "€" => formatta_euro(cent(r[2])),
-                    "%" => format!("{}%", r[2]),
-                    unita => format!("{} {unita}", r[2]),
-                };
-                stringhe(&[r[1], &valore, r[4]])
-            })
-            .collect(),
-    ));
+    tutti.push(documento_regole(&regole()));
     tutti
+}
+
+/// Le regole come documento da leggere, con i valori che si stanno usando.
+pub fn documento_regole(regole: &Regole) -> Documento {
+    let giorni = regole.giorni_tolleranza;
+    let valore = |chiave: &str| match chiave {
+        "quota_ritardi_percento" => format!("{}%", regole.quota_ritardi_percento),
+        "giorni_tolleranza" => format!("{giorni} {}", if giorni == 1 { "giorno" } else { "giorni" }),
+        "soglia_firma_euro" => formatta_euro(regole.soglia_firma_cent),
+        // Stesso modo di scrivere le migliaia degli euro: 2.400 g.
+        "peso_pezzo_grammi" => formatta_euro(i64::from(regole.peso_pezzo_grammi) * 100).replace('€', "g"),
+        altra => panic!("dati/regole.csv: «{altra}» non ha un valore"),
+    };
+    Documento {
+        nome: "regole-acquisti".into(),
+        titolo: "Regole dell'ufficio acquisti".into(),
+        file: None,
+        colonne: stringhe(&["Regola", "Valore", "Come si usa"]),
+        righe: righe_csv(dati!("regole.csv")).map(|r| stringhe(&[r[1], &valore(r[0]), r[4]])).collect(),
+    }
 }
 
 fn regola(chiave: &str) -> &'static str {
@@ -146,11 +152,28 @@ fn regola(chiave: &str) -> &'static str {
         .unwrap_or_else(|| panic!("dati/regole.csv: manca «{chiave}»"))[2]
 }
 
+/// Nome, unità e spiegazione di ogni regola, per il pannello che le modifica.
+#[derive(Debug, Clone, Serialize)]
+pub struct VoceRegola {
+    pub chiave: &'static str,
+    pub nome: &'static str,
+    pub unita: &'static str,
+    pub come_si_usa: &'static str,
+}
+
+pub fn voci_regole() -> Vec<VoceRegola> {
+    righe_csv(dati!("regole.csv"))
+        .map(|r| VoceRegola { chiave: r[0], nome: r[1], unita: r[3], come_si_usa: r[4] })
+        .collect()
+}
+
+/// Le regole di partenza.
 pub fn regole() -> Regole {
     Regole {
         quota_ritardi_percento: intero(regola("quota_ritardi_percento")),
         giorni_tolleranza: intero(regola("giorni_tolleranza")),
         soglia_firma_cent: cent(regola("soglia_firma_euro")),
+        peso_pezzo_grammi: intero(regola("peso_pezzo_grammi")),
     }
 }
 
@@ -188,7 +211,6 @@ pub fn archivio() -> Archivio {
             })
             .collect(),
         regole: regole(),
-        peso_pezzo_grammi: intero(regola("peso_pezzo_grammi")),
         documento_consegne: CONSEGNE.into(),
         documento_corrieri: CORRIERI.into(),
     }

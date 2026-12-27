@@ -5,7 +5,7 @@
 
 use motore::archivio::Preventivo;
 use motore::collo_di_bottiglia::{self, Passaggio};
-use motore::preventivi::{self, Ipotesi, OffertaManuale};
+use motore::preventivi::{self, Ipotesi, OffertaManuale, Regole};
 use motore::{Errore, Esito};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -24,7 +24,12 @@ enum Richiesta {
         manuali: Vec<OffertaManuale>,
         #[serde(default)]
         ipotesi: Vec<Ipotesi>,
+        /// Le regole di chi usa l'app. Se mancano valgono quelle di partenza.
+        #[serde(default)]
+        regole: Option<Regole>,
     },
+    /// Controlla delle regole e le restituisce come documento.
+    Regole { regole: Regole },
     Tempi { passaggi: Vec<Passaggio>, accesi: Vec<u8> },
     Mcp { corpo: String },
 }
@@ -44,6 +49,7 @@ fn esegui(richiesta: Richiesta, allegato: &[u8]) -> Esito<Value> {
             "versione": env!("CARGO_PKG_VERSION"),
             "documenti": demo::documenti(),
             "regole": demo::regole(),
+            "voci_regole": demo::voci_regole(),
             "preventivi": preventivi_demo(),
             "passaggi": demo::passaggi(),
         })),
@@ -57,8 +63,16 @@ fn esegui(richiesta: Richiesta, allegato: &[u8]) -> Esito<Value> {
                 Err(mancano) => json!({ "righe": righe, "mancano": mancano }),
             })
         }
-        Richiesta::Confronta { preventivi: letti, manuali, ipotesi } => {
-            let archivio = demo::archivio();
+        Richiesta::Regole { regole } => {
+            regole.controlla()?;
+            json_di(demo::documento_regole(&regole))
+        }
+        Richiesta::Confronta { preventivi: letti, manuali, ipotesi, regole } => {
+            let mut archivio = demo::archivio();
+            if let Some(regole) = regole {
+                regole.controlla()?;
+                archivio.regole = regole;
+            }
             let mut offerte = letti.iter().map(|p| archivio.completa(p)).collect::<Esito<Vec<_>>>()?;
             for m in manuali {
                 offerte.push(m.in_offerta()?);

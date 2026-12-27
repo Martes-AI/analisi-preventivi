@@ -45,6 +45,9 @@ const COPIONE = {
     await usa('calcola_costo_vero', { ipotesi: [{ fornitore: 'Fornitore A', attrezzaggio_euro: 0 }] });
     return 'A scende a 44.400 € e resta rosso. Potresti risparmiare 777 €.';
   },
+  async 'Quali regole usi?'() {
+    return `${await usa('apri_documento', { documento: 'regole-acquisti' })}\n${await usa('calcola_costo_vero')}\n${await ordine('Fornitore A', 'Ordiniamo.')}`;
+  },
   async divieti() {
     return [
       await ordine('Fornitore A', 'Ordiniamo.'),

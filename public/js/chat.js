@@ -35,17 +35,26 @@ function bozza({ ordine, fornitore, oggetto, testo, approva }) {
   } }, 'Copia la mail');
   const stato = el('p', { class: 'stato', role: 'status' }, ordine ? `In attesa: ${approva}` : 'Bozza, da mandare tu');
   const azioni = el('div', { class: 'azioni' });
-  const carta = el('article', { class: 'bozza' },
+  const carta = el('article', { class: ordine ? 'bozza in-attesa' : 'bozza' },
     el('header', {}, el('h3', {}, ordine ? `Ordine a ${fornitore}` : `Mail a ${fornitore}`), stato),
     el('p', { class: 'oggetto' }, oggetto), el('p', { class: 'testo-mail' }, testo), azioni);
   azioni.append(ordine ? el('button', { class: 'pulsante', type: 'button', onclick: () => {
     const ora = new Date().toLocaleTimeString('it', { hour: '2-digit', minute: '2-digit' });
     stato.textContent = `Approvata alle ${ora}`;
-    carta.classList.add('approvata');
+    carta.classList.replace('in-attesa', 'approvata');
     azioni.replaceChildren(copia, el('span', { class: 'piccolo' }, 'Mandala tu: l’app non invia niente.'));
     copia.focus();
   } }, 'Approva') : copia);
   return carta;
+}
+
+/** Un ordine non ancora approvato è nato con le regole di prima: non si approva più. */
+function superaBozze() {
+  for (const carta of document.querySelectorAll('.bozza.in-attesa')) {
+    carta.classList.remove('in-attesa');
+    $('.stato', carta).textContent = 'Superata: le regole sono cambiate';
+    $('.azioni', carta).replaceChildren(el('span', { class: 'piccolo' }, 'Chiedi all’agente di rifarla.'));
+  }
 }
 
 /** Trasforma gli eventi dell'agente in quello che si vede. */
@@ -138,6 +147,7 @@ export async function preparaChat() {
     for (const c of $('#chat form').elements) c.disabled = true;
     return;
   }
+  document.addEventListener('regole-cambiate', superaBozze);
   const modulo = $('#chat form');
   modulo.addEventListener('submit', (e) => {
     e.preventDefault();

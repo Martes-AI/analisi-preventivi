@@ -63,11 +63,11 @@ async function strumenti(req, res) {
 }
 
 async function messaggio(req, res, porta) {
-  const { chat: id, testo, preventivi, manuali } = await leggi(req);
+  const { chat: id, testo, preventivi, manuali, regole } = await leggi(req);
   if (typeof testo !== 'string' || !testo.trim() || testo.length > 4000) return json(res, 400, { errore: 'Scrivi un messaggio, al massimo 4.000 caratteri.' });
   const c = chat.get(id)?.claude.acceso ? chat.get(id) : nuova(porta);
   if (c.occupata) return json(res, 409, { errore: 'Sto ancora lavorando alla richiesta di prima.' });
-  c.banco.aggiorna({ preventivi, manuali }, testo);
+  c.banco.aggiorna({ preventivi, manuali, regole }, testo);
   c.occupata = true;
   clearTimeout(c.sonno);
 

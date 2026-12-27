@@ -87,6 +87,7 @@ function racconta({ consigliato, fornitori }) {
 /** Il banco di lavoro di una chat: i preventivi caricati, i numeri visti finora e gli strumenti. */
 export class Banco {
   #carte = { preventivi: [], manuali: [] };
+  #regole = demo.regole;
   #impronta = '';
   #conto = null;
   #visti = new Set();
@@ -94,13 +95,15 @@ export class Banco {
   /** Riceve ogni passaggio, da mostrare nella pagina. */
   emetti = () => {};
 
-  /** Prende i preventivi che la persona ha in pagina. Lancia un Error se i dati non tornano. */
-  aggiorna({ preventivi = [], manuali = [] }, messaggio) {
-    if (preventivi.length || manuali.length) motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali });
-    const impronta = JSON.stringify([preventivi, manuali]);
+  /** Prende i preventivi e le regole che la persona ha in pagina. Lancia un Error se i dati non tornano. */
+  aggiorna({ preventivi = [], manuali = [], regole = demo.regole }, messaggio) {
+    motore({ op: 'regole', regole });
+    if (preventivi.length || manuali.length) motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, regole });
+    const impronta = JSON.stringify([preventivi, manuali, regole]);
     if (impronta !== this.#impronta) this.#conto = null;
     this.#impronta = impronta;
     this.#carte = { preventivi, manuali };
+    this.#regole = regole;
     this.#passi = 0;
     this.#ricorda(messaggio);
   }
@@ -118,8 +121,11 @@ export class Banco {
   #calcola(ipotesi = []) {
     const { preventivi, manuali } = this.#carte;
     if (!preventivi.length && !manuali.length) throw new Error('Non c’è nessun preventivo caricato. Chiedi alla persona di trascinare i PDF nella pagina.');
-    return motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, ipotesi });
+    return motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, ipotesi, regole: this.#regole });
   }
+
+  /** Le regole in uso adesso, anche se la persona le ha cambiate a metà conversazione. */
+  #documentoRegole = () => motore({ op: 'regole', regole: this.#regole });
 
   usa(nome, ingresso = {}) {
     const attrezzo = this.#attrezzi[nome];
@@ -144,7 +150,7 @@ export class Banco {
     },
 
     apri_documento: ({ documento }, passo) => {
-      const d = documenti.find((x) => x.nome === documento);
+      const d = documento === 'regole-acquisti' ? this.#documentoRegole() : documenti.find((x) => x.nome === documento);
       if (!d) throw new Error('Documento sconosciuto.');
       passo(`Apre «${d.titolo}»`, { documento: d.nome });
       return `${d.titolo}\n${[d.colonne, ...d.righe].filter((r) => r.length).map((r) => r.join(' | ')).join('\n')}`;
@@ -155,7 +161,7 @@ export class Banco {
       if (!ipotesi.length) this.#conto = esito;
       passo(ipotesi.length ? `Rifà i conti: ${raccontaIpotesi(ipotesi)}` : 'Calcola il costo vero');
       this.emetti({ tipo: 'schede', esito, ipotesi });
-      return racconta(esito);
+      return `${racconta(esito)}\n\nRegole usate adesso: ${this.#documentoRegole().righe.map(([nome, valore]) => `${nome} ${valore}`).join('; ')}.`;
     },
 
     prepara_mail: ({ tipo, fornitore, oggetto: titoloMail, testo }, passo) => {

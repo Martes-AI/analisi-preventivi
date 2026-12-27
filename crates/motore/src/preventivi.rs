@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub const MASSIMO_FORNITORI: usize = 30;
 const MASSIMO_GIORNI: u32 = 3_650;
 const MASSIMO_ORDINI: u32 = 100_000;
+const MASSIMA_SOGLIA_CENT: i64 = 100_000_000_000;
 
 /// Da dove arriva un numero: il documento e le righe da evidenziare (contate da zero).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -14,8 +15,9 @@ pub struct Fonte {
     pub righe: Vec<usize>,
 }
 
-/// Le regole dell'ufficio acquisti.
+/// Le regole dell'ufficio acquisti. Chi usa l'app le può cambiare: prima di un conto passano da `controlla`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct Regole {
     /// Sopra questa quota di ordini in ritardo il fornitore è rosso.
     pub quota_ritardi_percento: u32,
@@ -23,11 +25,25 @@ pub struct Regole {
     pub giorni_tolleranza: u32,
     /// Sotto questa cifra approva il responsabile acquisti.
     pub soglia_firma_cent: i64,
+    /// Serve per trovare il prezzo nella tabella dei corrieri.
+    pub peso_pezzo_grammi: u32,
 }
 
-impl Default for Regole {
-    fn default() -> Self {
-        Self { quota_ritardi_percento: 20, giorni_tolleranza: 5, soglia_firma_cent: 5_000_000 }
+impl Regole {
+    pub fn controlla(&self) -> Esito<()> {
+        if self.quota_ritardi_percento > 100 {
+            return errore("La quota massima di ordini in ritardo va da 0 a 100.");
+        }
+        if self.giorni_tolleranza > 365 {
+            return errore("I giorni di tolleranza vanno da 0 a 365.");
+        }
+        if !(0..=MASSIMA_SOGLIA_CENT).contains(&self.soglia_firma_cent) {
+            return errore("La soglia di firma va da 0 a 1.000.000.000 €.");
+        }
+        if !(1..=1_000_000).contains(&self.peso_pezzo_grammi) {
+            return errore("Il peso di un pezzo va da 1 a 1.000.000 di grammi.");
+        }
+        Ok(())
     }
 }
 

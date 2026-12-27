@@ -54,7 +54,6 @@ pub struct Archivio {
     pub consegne: Vec<Consegna>,
     pub corrieri: Vec<Corriere>,
     pub regole: Regole,
-    pub peso_pezzo_grammi: u32,
     pub documento_consegne: String,
     pub documento_corrieri: String,
 }
@@ -98,7 +97,7 @@ impl Archivio {
     }
 
     fn trasporto(&self, partenza: &str, quantita: u32) -> Esito<(i64, Fonte)> {
-        let grammi = u64::from(quantita) * u64::from(self.peso_pezzo_grammi);
+        let grammi = u64::from(quantita) * u64::from(self.regole.peso_pezzo_grammi);
         let dentro = |c: &Corriere| {
             c.partenza == partenza
                 && grammi > u64::from(c.oltre_kg) * 1000

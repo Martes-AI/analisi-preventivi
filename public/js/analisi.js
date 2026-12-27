@@ -3,9 +3,9 @@
 import { $, el, euro, leggiNumero } from './dom.js';
 import { aggiungiDocumento, apriFonte, titoloDi, togliDocumento } from './fonti.js';
 import { vai } from './pagine.js';
+import { preparaRegole, regoleUsate } from './regole.js';
 
 let chiedi;
-let demo;
 /** Ogni voce ha `preventivo` con le sue `righe` (letti da un PDF) oppure `manuale` (scritto nel modulo). */
 let offerte = [];
 
@@ -18,12 +18,27 @@ function avvisa(testi) {
   $('#avvisi').replaceChildren(...lista.map((t) => el('p', {}, t)));
 }
 
-function confronta(voci) {
+function confronta(voci, regole = regoleUsate()) {
   return chiedi({
     op: 'confronta',
     preventivi: voci.filter((o) => o.preventivo).map((o) => o.preventivo),
     manuali: voci.filter((o) => o.manuale).map((o) => o.manuale),
+    regole,
   });
+}
+
+/** Rifà il conto con altre regole e restituisce come mostrarlo. */
+function conRegole(regole) {
+  const esito = offerte.length ? confronta(offerte, regole) : null;
+  return (prima, salvate) => {
+    mostra(esito);
+    // Gli ordini in ritardo scritti a mano sono già contati: con un'altra tolleranza vanno ricontati da chi li sa.
+    const daRivedere = prima.giorni_tolleranza === regole.giorni_tolleranza ? [] : offerte.filter((o) => o.manuale?.storico).map(nomeDi);
+    avvisa([
+      daRivedere.length && `Hai cambiato la tolleranza: ricontrolla gli ordini in ritardo di ${daRivedere.join(', ')}, scritti a mano.`,
+      !salvate && 'Il browser non salva le regole: valgono finché tieni aperta la pagina.',
+    ]);
+  };
 }
 
 /** Aggiunge un'offerta, oppure sostituisce quella dello stesso fornitore. Se il conto non si può fare, non cambia niente. */
@@ -116,10 +131,11 @@ function mostra(esito, ipotesi = []) {
 /** Le schede di un «e se…» chiesto in chat. I preventivi caricati restano quelli. */
 export const mostraIpotesi = mostra;
 
-/** Quello che serve all'agente: i dati e il testo dei preventivi, non i file. */
+/** Quello che serve all'agente: i dati e il testo dei preventivi, non i file, e le regole in uso. */
 export const preventiviInPagina = () => ({
   preventivi: offerte.filter((o) => o.preventivo),
   manuali: offerte.filter((o) => o.manuale).map((o) => o.manuale),
+  regole: regoleUsate(),
 });
 
 async function leggiFile(file) {
@@ -134,7 +150,12 @@ async function leggiFile(file) {
       manca: 'Il preventivo si legge, ma di questo fornitore non ho condizioni né storico. Aggiungili tu.' };
   }
   aggiungiDocumento({ nome: file.name, titolo: file.name, colonne: [], righe: letto.righe }, URL.createObjectURL(file));
-  aggiungi({ preventivo: letto.preventivo, righe: letto.righe });
+  try {
+    aggiungi({ preventivo: letto.preventivo, righe: letto.righe });
+  } catch (e) {
+    togliDocumento(file.name);
+    return { file, preventivo: letto.preventivo, manca: `${e.message} Scrivi tu trasporto e storico, oppure correggi le regole.` };
+  }
   return null;
 }
 
@@ -221,14 +242,12 @@ function preparaTrascinamento() {
 
 export function preparaAnalisi(funzione, dati) {
   chiedi = funzione;
-  demo = dati;
-  for (const n of document.querySelectorAll('[data-regola]')) n.textContent = demo.regole[n.dataset.regola];
-  for (const d of demo.documenti) aggiungiDocumento(d, d.file && `/documenti/${d.file}`);
+  for (const d of dati.documenti) aggiungiDocumento(d, d.file && `/documenti/${d.file}`);
   preparaTrascinamento();
   $('#file').addEventListener('change', (e) => { carica([...e.target.files]); e.target.value = ''; });
   $('#dati-veri').addEventListener('click', () => mostra(confronta(offerte)));
   $('#a-mano').addEventListener('click', () => apriModulo());
-  $('#regole').addEventListener('click', () => apriFonte({ documento: 'regole-acquisti', righe: [] }));
+  preparaRegole(funzione, dati, conRegole);
   $('#modulo form').addEventListener('submit', inviaModulo);
   $('#modulo form').addEventListener('input', () => { $('#modulo-errore').textContent = ''; });
 }
