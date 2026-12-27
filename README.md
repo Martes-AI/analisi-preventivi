@@ -109,7 +109,7 @@ Non troverai un pulsante «Accedi con Claude»: [le regole di Anthropic](https:/
 
 ```mermaid
 flowchart LR
-    pdf["📄 I tuoi PDF"] --> pagina
+    pdf["I tuoi PDF"] --> pagina
     subgraph browser["Il tuo browser"]
         pagina["Pagina"] <--> m1["Motore dei conti<br/>Rust in WebAssembly"]
     end
@@ -133,9 +133,9 @@ costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine
 
 | Voce | Regola | Fornitore A |
 |---|---|---|
-| Trasporto | Se la resa è «franco fabbrica», tariffa del corriere per partenza e peso | Brescia–Modena, 2.400 kg: 1.900 € |
+| Trasporto | Se la resa è «franco fabbrica», tariffa del corriere per partenza e peso | Brescia–Modena, 2.400 kg: 1.900 € |
 | Attrezzaggio | Quello scritto nelle condizioni generali | 1.600 € per codice |
-| Urgenze | Somma delle urgenze ÷ tutti gli ordini, anche quelli puntuali | (5.700 + 0 + 6.200 + 6.100) ÷ 4 = 4.500 € |
+| Urgenze | Somma delle urgenze ÷ tutti gli ordini, anche quelli puntuali | (5.700 + 0 + 6.200 + 6.100) ÷ 4 = 4.500 € |
 | Consegna attesa | Giorni promessi + ritardo medio | 15 + 8 = 23 giorni |
 
 | Semaforo | Quando |
