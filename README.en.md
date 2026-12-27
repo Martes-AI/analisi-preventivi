@@ -71,7 +71,7 @@ Online, the page shows these same steps instead of the chat.
 **API keys are not used.** The app relies on your Claude Code login and ignores `ANTHROPIC_API_KEY`, so you never pay per use by accident. To change that in your own copy, add the variable to the `tenute` list in [`strumenti/agente/claude.mjs`](strumenti/agente/claude.mjs). We have not tested that route. Keep the key in an environment variable, never in the code.
 
 The agent has four tools and no others: it cannot see your files, go online or send email. An order to a red supplier is blocked in code.
-When you use the chat, the data read from the quotes goes to Claude under your account.
+When you use the chat, the data read from your quotes and spreadsheet goes to Claude under your account.
 
 ## Connect it to Claude or Codex
 
@@ -95,7 +95,7 @@ You use your own Claude, on your own plan. The app never sees your credentials.
 
 ## How it works
 
-- **PDFs never leave the browser.** The page reads them on your computer.
+- **PDFs and spreadsheets never leave the browser.** The page reads them on your computer.
 - **No number comes from an AI model.** Tested code does the maths, in whole cents.
 - **One engine.** The page and the server run the same `motore.wasm`, compiled from Rust.
 
@@ -108,6 +108,8 @@ Green is the lowest real cost among the others.
 
 Press **Regole usate** to change these rules. They are saved in your browser, and both the cards and the agent use them.
 
+Press **Carica i tuoi dati** ("load your data") to replace the sample company data with your own Excel file. It has three sheets: suppliers, past deliveries and courier rates. Start from [the sample file](public/documenti/Dati_Concessionario_Aurelia.xlsx). From Google Sheets, download the sheet as `.xlsx`. The data stays in your browser, and an unreadable cell is reported with its sheet and row.
+
 It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
 
 ## Why Rust
@@ -118,7 +120,7 @@ These numbers decide who gets a €40,000 order, so we picked the language for t
 - **No way out for your quotes.** The engine has no access to the network, files or clock. It takes data in and gives a result back, and an automated test checks this.
 - **Exact amounts.** Money is stored as whole cents (`i64`), with no floating-point rounding.
 - **Mistakes show up early.** Add a new traffic-light colour, forget to handle it, and the program won't compile.
-- **Small download.** The maths, the PDF reader and the MCP server fit in about 310 KB compressed.
+- **Small download.** The maths, the PDF and Excel readers and the MCP server fit in about 400 KB compressed.
 
 Don't expect a visible speed gain on three quotes: when you use Claude, the model's answer takes most of the time.
 

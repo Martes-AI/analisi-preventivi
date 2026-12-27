@@ -122,7 +122,7 @@ Chi si siede al tuo computer sbloccato può invece usarla, come ogni altro progr
 | Mettere a schermo una bozza di mail | Inviarla, o preparare un ordine a un fornitore rosso |
 
 I divieti stanno nel [codice degli strumenti](strumenti/agente/attrezzi.mjs), non solo nelle [istruzioni all'agente](strumenti/agente/istruzioni.md).
-Quando usi la chat, i dati letti dai preventivi vanno a Claude con il tuo account. I file PDF restano nel browser.
+Quando usi la chat, i dati letti da preventivi ed Excel vanno a Claude con il tuo account. I file restano nel browser.
 
 <details>
 <summary><b>Posso usare una chiave API al posto dell'abbonamento?</b></summary>
@@ -154,7 +154,7 @@ Ci sono due modi per usare l'app con Claude.
 | **Cosa succede** | Claude manda i dati del conto all'app, riceve i numeri con le fonti e ti risponde | L'app passa la domanda al Claude Code del tuo computer e mostra i suoi passaggi |
 | **Con quale account** | Il tuo | Il tuo |
 | **Cosa installi** | Niente, incolli un indirizzo | L'app e Claude Code |
-| **Regole usate** | Quelle di partenza | Quelle che salvi nella pagina |
+| **Regole e dati usati** | Regole di partenza e dati di esempio, oppure i numeri che gli passi | Le regole che salvi e l'Excel che carichi nella pagina |
 
 La chat non è sul sito online perché chi apre il link userebbe l'abbonamento di chi l'ha pubblicata. [Anthropic lo vieta](https://code.claude.com/docs/en/legal-and-compliance).
 
@@ -202,7 +202,7 @@ Non troverai un pulsante «Accedi con Claude»: [le regole di Anthropic](https:/
 
 ```mermaid
 flowchart LR
-    pdf["I tuoi PDF"] --> pagina
+    pdf["I tuoi PDF<br/>e il tuo Excel"] --> pagina
     subgraph browser["Il tuo browser"]
         pagina["Pagina"] <--> m1["Motore dei conti<br/>Rust in WebAssembly"]
     end
@@ -213,7 +213,7 @@ flowchart LR
     m1 -.-|stesso file| m2
 ```
 
-- **I PDF non escono dal browser.** La pagina li legge sul tuo computer. Solo se usi la chat, i dati letti vanno al tuo Claude. Una prova automatica controlla che durante l'analisi non parta nessun invio.
+- **PDF ed Excel non escono dal browser.** La pagina li legge sul tuo computer. Solo se usi la chat, i dati letti vanno al tuo Claude. Una prova automatica controlla che durante l'analisi non parta nessun invio.
 - **Nessun numero viene da un modello di AI.** I conti li fa codice scritto e testato, con importi in centesimi interi.
 - **Ogni voce ha la sua fonte.** Un clic apre il documento sulla riga giusta.
 - **Un motore solo.** La pagina e il server usano lo stesso file `motore.wasm`, quindi danno gli stessi risultati.
@@ -228,7 +228,7 @@ I conti decidono a chi va un ordine da 40.000 €, quindi il linguaggio l'abbiam
 | Preventivi al sicuro | Il motore non ha accesso a rete, file e orologio: riceve dei dati e restituisce un risultato. Una prova automatica lo controlla |
 | Importi esatti | Gli importi sono centesimi interi (`i64`), senza gli arrotondamenti dei numeri con la virgola |
 | Errori scoperti prima di andare online | Se aggiungi un colore al semaforo e dimentichi di gestirlo, il programma non si compila. Lo stesso vale per un dato che può mancare |
-| Poco da scaricare | Conti, lettura dei PDF e server MCP stanno in circa 310 KB compressi |
+| Poco da scaricare | Conti, lettura di PDF ed Excel e server MCP stanno in circa 400 KB compressi |
 
 **Perché non Python?** Nel browser avrebbe bisogno di un interprete da scaricare insieme alla pagina, oppure di una seconda versione dei conti da tenere allineata.
 
@@ -247,7 +247,7 @@ costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine
 | Voce | Regola | Fornitore A |
 |---|---|---|
 | Trasporto | Se la resa è «franco fabbrica», tariffa del corriere per partenza e peso | Brescia–Modena, 2.400 kg: 1.900 € |
-| Attrezzaggio | Quello scritto nelle condizioni generali | 1.600 € per codice |
+| Attrezzaggio | Quello scritto nelle condizioni generali o nel tuo Excel | 1.600 € per codice |
 | Urgenze | Somma delle urgenze ÷ tutti gli ordini, anche quelli puntuali | (5.700 + 0 + 6.200 + 6.100) ÷ 4 = 4.500 € |
 | Consegna attesa | Giorni promessi + ritardo medio | 15 + 8 = 23 giorni |
 
@@ -258,6 +258,26 @@ costo vero = prezzo + trasporto + attrezzaggio + urgenze medie per ordine
 | 🟡 Giallo | Tutti gli altri |
 
 Sotto 50.000 € di costo vero approva il responsabile acquisti. Da 50.000 € in su serve la direzione.
+
+## Carica i tuoi dati
+
+Trasporto, attrezzaggio e ritardi arrivano dai dati dell'azienda. All'inizio sono quelli di esempio.
+Per usare i tuoi premi **Carica i tuoi dati** e scegli un file Excel, oppure trascinalo nella pagina insieme ai preventivi.
+
+[Scarica l'Excel di esempio](public/documenti/Dati_Concessionario_Aurelia.xlsx) e cambia le righe. Ha tre fogli:
+
+| Foglio | Colonne | A cosa serve |
+|---|---|---|
+| **Fornitori** | Fornitore, Sede, Resa, Attrezzaggio | Dice se il trasporto lo paghi tu («Franco fabbrica») o è compreso («Franco destino») |
+| **Consegne** | Fornitore, Ordine, Articolo, Consegna prevista, Consegna effettiva, Urgenze | Dà i ritardi e il costo delle urgenze |
+| **Corrieri** | Partenza, Arrivo, Oltre kg, Fino a kg, Prezzo | Dà il prezzo del trasporto, per partenza e peso |
+
+- **Google Sheets va bene:** File, Scarica, Microsoft Excel (.xlsx).
+- **I dati restano nel tuo browser.** Li ritrovi quando riapri la pagina, e un clic riporta a quelli di esempio.
+- **Se una cella non si legge, l'app dice foglio, riga e colonna.** Una cella vuota non diventa zero: se il costo è zero, scrivi 0.
+- **Le fonti cambiano con i dati.** Un clic su un numero apre la riga del tuo Excel.
+- **Se scrivi un preventivo a mano,** per un fornitore del tuo Excel bastano prezzo, consegna e numero di pezzi.
+- **Il peso di un pezzo è uno solo** e si cambia in **Regole usate**. Tieni una sola destinazione per ogni partenza.
 
 ## Mettici le tue regole
 
@@ -288,7 +308,7 @@ Le regole di partenza e i dati di esempio sono file che si aprono con Excel, nel
 | `corrieri.csv` | Tariffe per tratta e peso |
 | `passaggi.csv` | Il processo di esempio del calcolatore |
 
-Dopo una modifica rifai il motore. Serve [Rust](https://rustup.rs):
+Dopo una modifica rifai l'Excel di esempio con `python3 strumenti/genera_excel.py`, poi il motore. Serve [Rust](https://rustup.rs):
 
 ```bash
 rustup target add wasm32-unknown-unknown
@@ -303,7 +323,7 @@ La cartella [`brain`](brain) contiene le stesse regole scritte in italiano, per 
 ### Cosa non fa
 
 - Legge da sola solo i preventivi nel formato dei tre di esempio. Con gli altri PDF apre un modulo da compilare, senza riempire i campi incerti.
-- Non legge scansioni e foto.
+- Non legge scansioni e foto. Per i dati dell'azienda legge solo file Excel `.xlsx`.
 - Non manda mail e ordini.
 
 ## Metti online la tua copia
@@ -324,6 +344,7 @@ npm test                         # conti in Rust, poi la pagina in un browser ve
 ```
 crates/motore         i conti, senza rete e senza file
 crates/lettura-pdf    dal PDF ai campi del preventivo
+crates/tabelle        dall'Excel a fornitori, consegne e corrieri
 crates/demo           i dati di esempio, letti da dati/
 crates/mcp            il server MCP
 crates/ponte          l'unica porta tra Rust e JavaScript, con i test sui numeri attesi
@@ -331,7 +352,7 @@ netlify/functions     la funzione che risponde a /mcp
 public                la pagina: HTML, CSS e JavaScript senza framework
 brain                 le regole dell'ufficio acquisti e chi può usare che cosa, scritte in italiano
 strumenti/agente      la chat: istruzioni, strumenti e collegamento a Claude Code, solo in locale
-strumenti             avvio, compilazione, PDF di prova, immagini di questo README
+strumenti             avvio, compilazione, PDF ed Excel di prova, immagini di questo README
 ```
 
 ## Chi l'ha fatta

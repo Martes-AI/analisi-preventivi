@@ -14,6 +14,7 @@
 | Dove si scrive | Nella chat di Claude | Nella chat accanto alle schede |
 | Cosa succede | Claude chiede i conti all'app e risponde | L'app passa la domanda al Claude Code del computer |
 | Regole | Quelle di partenza | Quelle salvate nella pagina |
+| Dati dell'azienda | Quelli di esempio, o i numeri scritti in chat | Quelli di esempio, o l'Excel caricato nella pagina |
 | Dove passano i dati del conto | Dal server dell'app, che non li salva | Dal computer a Claude |
 
 Nei connettori di claude.ai va messo l'indirizzo online: `localhost` da lì non si raggiunge.
