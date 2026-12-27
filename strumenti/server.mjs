@@ -12,7 +12,8 @@ const { default: funzione } = await import('../netlify/functions/server.mjs');
 const { agente } = process.env.CHAT === 'no' ? {} : await import('./agente/rotte.mjs');
 const csp = (await readFile('netlify.toml', 'utf8')).match(/Content-Security-Policy = "(.+)"/)[1];
 const tipi = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript', '.wasm': 'application/wasm',
-  '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.svg': 'image/svg+xml', '.png': 'image/png' };
+  '.woff2': 'font/woff2', '.pdf': 'application/pdf', '.svg': 'image/svg+xml', '.png': 'image/png',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' };
 const porta = Number(process.env.PORT) || 8787;
 
 createServer(async (req, res) => {

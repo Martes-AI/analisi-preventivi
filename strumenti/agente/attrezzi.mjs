@@ -8,8 +8,9 @@ import { creaMotore } from '../../public/js/motore.js';
 const motore = creaMotore(await WebAssembly.compile(await readFile('public/motore.wasm')));
 const demo = motore({ op: 'demo' });
 // I tre preventivi di esempio non si offrono: l'agente lavora solo su quelli caricati.
-const documenti = demo.documenti.filter((d) => !d.nome.startsWith('preventivo-'));
-const titolo = (nome) => documenti.find((d) => d.nome === nome)?.titolo ?? nome;
+const documentiDemo = demo.documenti.filter((d) => !d.nome.startsWith('preventivo-'));
+/** Righe di una tabella che si danno da leggere: di più riempiono la conversazione senza servire. */
+const MASSIMO_RIGHE = 150;
 const MASSIMO_PASSI = 25;
 
 /** Gli importi in euro scritti in un testo, in centesimi. */
@@ -31,8 +32,8 @@ export const STRUMENTI = [
   },
   {
     name: 'apri_documento',
-    description: 'Il testo di un documento dell’azienda: condizioni generali, storico, tariffe, regole.',
-    inputSchema: oggetto({ documento: { type: 'string', enum: documenti.map((d) => d.nome) }, perche }, ['documento', 'perche']),
+    description: 'Il testo di un documento dell’azienda: condizioni generali o fornitori, storico, tariffe, regole.',
+    inputSchema: oggetto({ documento: { type: 'string', maxLength: 80, description: 'Il nome breve, preso dall’elenco di guarda_preventivi' }, perche }, ['documento', 'perche']),
   },
   {
     name: 'calcola_costo_vero',
@@ -68,7 +69,7 @@ const VOCI = { totale_euro: 'prezzo', trasporto_euro: 'trasporto', attrezzaggio_
 const raccontaIpotesi = (lista) => lista.map((i) => `${i.fornitore}, ${Object.keys(VOCI).filter((v) => i[v] !== undefined)
   .map((v) => `${VOCI[v]} ${v === 'consegna_giorni' ? `${i[v]} giorni` : euro(Math.round(i[v] * 100))}`).join(' e ')}`).join('; ');
 
-function racconta({ consigliato, fornitori }) {
+function racconta({ consigliato, fornitori }, titolo) {
   const da = (fonte) => (fonte ? `fonte: ${titolo(fonte.documento)}` : 'scritto a mano o ipotesi');
   const voce = (nome, cent, fonte) => `- ${nome}: ${euro(cent)} (${da(fonte)})`;
   const righe = fornitori.map((f) => [
@@ -88,6 +89,10 @@ function racconta({ consigliato, fornitori }) {
 export class Banco {
   #carte = { preventivi: [], manuali: [] };
   #regole = demo.regole;
+  /** Le tabelle caricate dalla persona. Undefined con i dati di esempio. */
+  #dati;
+  #file = '';
+  #documenti = documentiDemo;
   #impronta = '';
   #conto = null;
   #visti = new Set();
@@ -96,14 +101,18 @@ export class Banco {
   emetti = () => {};
 
   /** Prende i preventivi e le regole che la persona ha in pagina. Lancia un Error se i dati non tornano. */
-  aggiorna({ preventivi = [], manuali = [], regole = demo.regole }, messaggio) {
+  aggiorna({ preventivi = [], manuali = [], regole = demo.regole, dati, file_dati: file = '' }, messaggio) {
     motore({ op: 'regole', regole });
-    if (preventivi.length || manuali.length) motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, regole });
-    const impronta = JSON.stringify([preventivi, manuali, regole]);
+    const documenti = dati ? [...motore({ op: 'dati', dati }), demo.documenti.find((d) => d.nome === 'regole-acquisti')] : documentiDemo;
+    if (preventivi.length || manuali.length) motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, regole, dati });
+    const impronta = JSON.stringify([preventivi, manuali, regole, dati]);
     if (impronta !== this.#impronta) this.#conto = null;
     this.#impronta = impronta;
     this.#carte = { preventivi, manuali };
     this.#regole = regole;
+    this.#dati = dati;
+    this.#file = String(file).slice(0, 120);
+    this.#documenti = documenti;
     this.#passi = 0;
     this.#ricorda(messaggio);
   }
@@ -121,7 +130,22 @@ export class Banco {
   #calcola(ipotesi = []) {
     const { preventivi, manuali } = this.#carte;
     if (!preventivi.length && !manuali.length) throw new Error('Non c’è nessun preventivo caricato. Chiedi alla persona di trascinare i PDF nella pagina.');
-    return motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, ipotesi, regole: this.#regole });
+    return motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, ipotesi, regole: this.#regole, dati: this.#dati });
+  }
+
+  #titolo = (nome) => this.#documenti.find((d) => d.nome === nome)?.titolo ?? nome;
+
+  /** Il testo di una tabella. Se è lunga, prima le righe dei fornitori nel confronto. */
+  #testoDi({ titolo, colonne, righe }) {
+    let scelte = righe;
+    let nota = [];
+    if (righe.length > MASSIMO_RIGHE) {
+      const nomi = new Set(this.#calcola().fornitori.map((f) => f.fornitore));
+      scelte = righe.filter((r) => nomi.has(r[0])).slice(0, MASSIMO_RIGHE);
+      if (!scelte.length) scelte = righe.slice(0, MASSIMO_RIGHE);
+      nota = [`Vedi ${scelte.length} righe su ${righe.length}. I conti del motore usano tutte le righe.`];
+    }
+    return [titolo, ...[colonne, ...scelte].filter((r) => r.length).map((r) => r.join(' | ')), ...nota].join('\n');
   }
 
   /** Le regole in uso adesso, anche se la persona le ha cambiate a metà conversazione. */
@@ -145,15 +169,15 @@ export class Banco {
       return [
         ...preventivi.map((p) => `PREVENTIVO ${p.preventivo.fornitore}, file ${p.preventivo.documento}\n${p.righe.map((r) => r.join(' | ')).join('\n')}`),
         ...manuali.map((m) => `SCRITTO A MANO ${m.fornitore}\n${JSON.stringify(m)}`),
-        `DOCUMENTI DELL'AZIENDA\n${documenti.map((d) => `${d.nome}: ${d.titolo}`).join('\n')}`,
+        `DOCUMENTI DELL'AZIENDA (${this.#dati ? `dati della persona, dal file ${this.#file}` : `esempio, ${demo.azienda}`})\n${this.#documenti.map((d) => `${d.nome}: ${d.titolo}`).join('\n')}`,
       ].join('\n\n');
     },
 
     apri_documento: ({ documento }, passo) => {
-      const d = documento === 'regole-acquisti' ? this.#documentoRegole() : documenti.find((x) => x.nome === documento);
+      const d = documento === 'regole-acquisti' ? this.#documentoRegole() : this.#documenti.find((x) => x.nome === documento);
       if (!d) throw new Error('Documento sconosciuto.');
       passo(`Apre «${d.titolo}»`, { documento: d.nome });
-      return `${d.titolo}\n${[d.colonne, ...d.righe].filter((r) => r.length).map((r) => r.join(' | ')).join('\n')}`;
+      return this.#testoDi(d);
     },
 
     calcola_costo_vero: ({ ipotesi = [] }, passo) => {
@@ -161,7 +185,7 @@ export class Banco {
       if (!ipotesi.length) this.#conto = esito;
       passo(ipotesi.length ? `Rifà i conti: ${raccontaIpotesi(ipotesi)}` : 'Calcola il costo vero');
       this.emetti({ tipo: 'schede', esito, ipotesi });
-      return `${racconta(esito)}\n\nRegole usate adesso: ${this.#documentoRegole().righe.map(([nome, valore]) => `${nome} ${valore}`).join('; ')}.`;
+      return `${racconta(esito, this.#titolo)}\n\nRegole usate adesso: ${this.#documentoRegole().righe.map(([nome, valore]) => `${nome} ${valore}`).join('; ')}.`;
     },
 
     prepara_mail: ({ tipo, fornitore, oggetto: titoloMail, testo }, passo) => {

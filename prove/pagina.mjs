@@ -25,6 +25,10 @@ const PDF = await Promise.all(['A', 'B', 'C'].map(async (l) => {
   return { nome, dati: (await readFile(`public/documenti/${nome}`)).toString('base64') };
 }));
 
+const EXCEL = 'public/documenti/Dati_Concessionario_Aurelia.xlsx';
+const ALTRA = 'prove/excel/altra-azienda.xlsx';
+const daTrascinare = async (percorso, nome = percorso.split('/').pop()) => ({ nome, dati: (await readFile(percorso)).toString('base64') });
+
 async function apri(scheda = '', opzioni = {}, casa = indirizzo) {
   const contesto = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce', ...opzioni });
   const p = await contesto.newPage();
@@ -57,9 +61,10 @@ async function caricaTre(p) {
 /** Scrive all'agente e aspetta che abbia finito. */
 async function chiedi(p, testo) {
   await p.fill('#chat textarea', testo);
+  const domande = await p.locator('.persona').count();
   await p.keyboard.press('Enter');
-  await p.waitForSelector('#chat.occupata', { state: 'attached' });
-  await p.waitForFunction(() => !document.querySelector('#chat.occupata'));
+  // Il Claude finto può finire prima del primo controllo: si aspetta la domanda, non lo stato «occupata».
+  await p.waitForFunction((n) => document.querySelectorAll('.persona').length > n && !document.querySelector('#chat.occupata'), domande);
 }
 
 const foto = (p, nome, altro = {}) => immagini && p.screenshot({ path: `${immagini}/${nome}.png`, ...altro });
@@ -82,6 +87,12 @@ async function nienteTagliato(p, dove) {
 
 const valoriRegole = (p) => p.$$eval('#regole-voci input', (l) => l.map((x) => x.value));
 
+/** Sceglie un Excel dal pannello, come farebbe una persona. */
+async function caricaExcel(p, file) {
+  await p.click('#dati');
+  await p.setInputFiles('#file-dati', file);
+}
+
 /** Apre le regole, cambia quelle indicate e salva. */
 async function cambiaRegole(p, valori) {
   await p.click('#regole');
@@ -99,6 +110,7 @@ const prove = {
       'Fornitore B | 41.200 € | Verde',
       'Fornitore C | 42.500 € | Giallo',
     ]);
+    assert.deepEqual(await p.$$eval('.prezzo .fonte span', (l) => l.map((x) => x.textContent)), ['38.000 €', '41.200 €', '42.500 €']);
     assert.equal(await p.textContent('#sintesi'), 'Conviene Fornitore B: 4.800 € in meno di Fornitore A');
     assert.match(await p.textContent('#approva'), /responsabile acquisti/);
     assert.match(await p.textContent('.scheda.rosso .consegna'), /15 → 23 giorni/);
@@ -331,7 +343,7 @@ const prove = {
     // Con la chat accanto le schede sono strette: a nessuna larghezza le frecce devono uscire dal margine.
     for (const width of [1081, 1100, 1280, 1440]) {
       await p.setViewportSize({ width, height: 900 });
-      const fuori = await p.$$eval('.voci li', (l) => Math.max(...l.map((li) => li.lastElementChild.getBoundingClientRect().right - li.getBoundingClientRect().right)));
+      const fuori = await p.$$eval('.voci li, .scheda .prezzo', (l) => Math.max(...l.map((li) => li.lastElementChild.getBoundingClientRect().right - li.getBoundingClientRect().right)));
       assert.ok(fuori <= 8.5, `a ${width} px una freccia esce di ${fuori} px`);
     }
     await p.click('.passi button');
@@ -486,6 +498,146 @@ const prove = {
     return p;
   },
 
+  async 'carico il mio Excel, lo ritrovo e torno all’esempio'() {
+    const p = await apri();
+    await p.click('#dati');
+    assert.match(await p.textContent('#dati-adesso'), /dati di esempio di Concessionario Aurelia/);
+    assert.ok(await p.locator('#dati-esempio').isHidden());
+    await foto(p, 'dati');
+    const scarica = p.waitForEvent('download');
+    await p.click('text=Scarica l’Excel di esempio');
+    assert.equal((await scarica).suggestedFilename(), 'Dati_Concessionario_Aurelia.xlsx');
+    await p.setInputFiles('#file-dati', await (await scarica).path().then(async (f) => ({ name: 'Dati_Concessionario_Aurelia.xlsx', mimeType: '', buffer: await readFile(f) })));
+    await p.waitForSelector('#dati-in-uso:visible');
+    assert.equal(await p.textContent('#dati-in-uso'), 'Dati da Dati_Concessionario_Aurelia.xlsx: 3 fornitori, 9 consegne, 9 tariffe');
+    assert.equal(await p.textContent('#avvisi'), '');
+    await caricaTre(p);
+    const attese = ['Fornitore A | 46.000 € | Rosso', 'Fornitore B | 41.200 € | Verde', 'Fornitore C | 42.500 € | Giallo'];
+    assert.deepEqual(await schede(p), attese);
+    await foto(p, 'dati-caricati');
+    // La fonte dell'attrezzaggio adesso è la riga dell'Excel.
+    await p.locator('.scheda.rosso .voci .fonte').nth(1).click();
+    assert.equal(await p.textContent('#fonte-titolo'), 'Fornitori');
+    assert.match(await p.textContent('#fonte .evidenziata'), /Fornitore A.*Franco fabbrica.*1\.600 €/);
+    await p.keyboard.press('Escape');
+
+    await caricaExcel(p, ALTRA);
+    await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 1);
+    assert.deepEqual(await schede(p), ['Fornitore A | 42.600 € | Rosso']);
+    const avvisi = await p.textContent('#avvisi');
+    for (const atteso of [/Officina Sud/, /non contati nello storico: 1/, /Ho tolto Fornitore B/, /Ho tolto Fornitore C/]) assert.match(avvisi, atteso);
+    await foto(p, 'dati-altra-azienda');
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    assert.match(await p.textContent('#dati-in-uso'), /altra-azienda\.xlsx: 2 fornitori, 3 consegne, 1 tariffa/);
+
+    await p.click('#dati');
+    await p.click('#dati-esempio');
+    assert.ok(await p.locator('#dati-in-uso').isHidden());
+    assert.equal(await p.evaluate(() => localStorage.getItem('dati-v1')), null);
+    await caricaTre(p);
+    assert.deepEqual(await schede(p), attese);
+    await p.locator('.scheda.rosso .voci .fonte').nth(1).click();
+    assert.match(await p.textContent('#fonte-titolo'), /Condizioni generali Fornitore A/);
+    assert.ok(p.richieste.every((r) => r.method() === 'GET'), 'caricando i dati la pagina ha mandato qualcosa al server');
+    return p;
+  },
+
+  async 'trascino insieme Excel e preventivi'() {
+    const p = await apri();
+    await trascina(p, [...PDF, await daTrascinare(EXCEL)]);
+    await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+    assert.match(await p.textContent('#dati-in-uso'), /3 fornitori/);
+    // Di un fornitore che non è nell'Excel si apre il modulo.
+    const altro = await apri();
+    await trascina(altro, [PDF[1], await daTrascinare(ALTRA)]);
+    await altro.waitForSelector('#modulo[open]');
+    assert.match(await altro.textContent('#modulo-spiega'), /oppure carica i tuoi dati/);
+    assert.deepEqual(altro.errori, []);
+    return p;
+  },
+
+  async 'un Excel da correggere dice foglio e riga, e non cambia niente'() {
+    const p = await apri();
+    await caricaTre(p);
+    const prima = await schede(p);
+    await trascina(p, [await daTrascinare('prove/excel/da-correggere.xlsx')]);
+    await p.waitForSelector('#dati-pannello[open]');
+    assert.match(await p.textContent('#dati-errore'), /Consegne, riga 2, Consegna effettiva: scrivi una data/);
+    await foto(p, 'dati-errore');
+    for (const [nome, atteso] of [['dati.csv', /Excel \.xlsx/], ['rotto.xlsx', /Non riesco a leggere/]]) {
+      await p.setInputFiles('#file-dati', { name: nome, mimeType: '', buffer: Buffer.from('ciao') });
+      await p.waitForFunction((n) => document.querySelector('#dati-errore').textContent.startsWith(n), nome);
+      assert.match(await p.textContent('#dati-errore'), atteso);
+    }
+    await p.keyboard.press('Escape');
+    assert.deepEqual(await schede(p), prima);
+    assert.ok(await p.locator('#dati-in-uso').isHidden());
+    return p;
+  },
+
+  async 'a mano, di un fornitore conosciuto bastano prezzo, consegna e pezzi'() {
+    const p = await apri();
+    await p.click('#a-mano');
+    assert.ok(await p.locator('#modulo [name=quantita]').isHidden());
+    await p.fill('#modulo [name=fornitore]', 'fornitore a');
+    assert.ok(await p.locator('#modulo [name=trasporto_euro]').isHidden());
+    await p.fill('#modulo [name=totale_euro]', '38.000');
+    await p.fill('#modulo [name=consegna_giorni]', '15');
+    await p.click('#modulo button[type=submit]');
+    assert.match(await p.textContent('#modulo-errore'), /Pezzi: scrivi un numero/);
+    await p.fill('#modulo [name=quantita]', '1000');
+    await foto(p, 'modulo-conosciuto');
+    await p.click('#modulo button[type=submit]');
+    assert.deepEqual(await schede(p), ['Fornitore A | 46.000 € | Rosso']);
+    // Il PDF dello stesso fornitore prende il suo posto.
+    await caricaTre(p);
+    assert.equal(await p.locator('.scheda.rosso .fonte').count(), 4);
+    // Chi vuole scrive tutto da sé.
+    await p.click('#a-mano');
+    await p.fill('#modulo [name=fornitore]', 'Fornitore A');
+    await p.click('#scrivi-tutto');
+    assert.ok(await p.locator('#modulo [name=quantita]').isHidden());
+    await p.fill('#modulo [name=totale_euro]', '38.000');
+    await p.fill('#modulo [name=consegna_giorni]', '15');
+    await p.click('#modulo button[type=submit]');
+    assert.equal((await schede(p))[0], 'Fornitore A | 38.000 € | Verde');
+    return p;
+  },
+
+  async 'dati salvati male non bloccano la pagina'() {
+    const p = await apri();
+    for (const rotti of ['{', '7', '{"file":"x","tabelle":{}}', '{"file":"x","tabelle":{"fornitori":[],"consegne":[],"corrieri":[]}}']) {
+      await p.evaluate((r) => localStorage.setItem('dati-v1', r), rotti);
+      await p.reload();
+      await p.waitForSelector('body[data-pronta]');
+      assert.equal(await p.textContent('#dati'), 'Carica i tuoi dati', rotti);
+    }
+    return p;
+  },
+
+  async 'la chat usa i dati caricati'() {
+    const p = await apri();
+    await caricaTre(p);
+    await chiedi(p, 'Occupatene tu');
+    await caricaExcel(p, ALTRA);
+    await p.waitForSelector('#dati-in-uso:visible');
+    assert.match(await p.textContent('.bozza .stato'), /i dati sono cambiati/);
+    await chiedi(p, 'Quali dati usi?');
+    const risposta = await p.locator('.agente').last().textContent();
+    assert.match(risposta, /dati della persona, dal file altra-azienda\.xlsx/);
+    assert.match(risposta, /Fornitore A \| Torino \| Franco fabbrica \| 2\.000 €/);
+    assert.match(risposta, /NO: Documento sconosciuto/, 'con i dati della persona si aprono ancora le condizioni di esempio');
+    assert.match(risposta, /costo vero 42\.600 €/);
+    assert.match(risposta, /attrezzaggio: 2\.000 € \(fonte: Fornitori\)/);
+    await p.fill('#chat textarea', 'resta appeso');
+    await p.keyboard.press('Enter');
+    await p.waitForSelector('#chat.occupata');
+    await caricaExcel(p, EXCEL);
+    await p.waitForFunction(() => document.querySelector('#dati-errore').textContent.includes('sta lavorando'));
+    return p;
+  },
+
   async 'i due modi per usarla con Claude'() {
     const p = await apri();
     await p.click('.claude summary');
@@ -499,6 +651,10 @@ const prove = {
     await p.click('#regole');
     await senzaScorrimento(p, 'regole al telefono');
     await foto(p, 'telefono-regole');
+    await p.keyboard.press('Escape');
+    await p.click('#dati');
+    await senzaScorrimento(p, 'dati al telefono');
+    await foto(p, 'telefono-dati');
     const o = await apri('', { colorScheme: 'dark' }, `http://online.localhost:${porta}`);
     await o.click('.claude summary');
     assert.match(await o.textContent('#modo-qui'), /Collega il tuo Claude/);
@@ -562,6 +718,7 @@ await Promise.all(Object.entries(prove).map(async ([nome, prova]) => {
   try {
     const p = await prova();
     assert.deepEqual(p?.errori ?? [], []);
+    await p?.context().close(); // libera la chat rimasta aperta
     console.log('ok    ', nome);
   } catch (e) {
     falliti += 1;

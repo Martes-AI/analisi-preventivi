@@ -45,7 +45,9 @@
         <div class="azioni">
           <button id="a-mano" class="testo" type="button">Scrivi a mano</button>
           <button id="regole" class="testo" type="button">Regole usate</button>
+          <button id="dati" class="testo" type="button">Carica i tuoi dati</button>
         </div>
+        <p id="dati-in-uso" hidden></p>
       </div>
       <div id="avvisi" role="status"></div>
 
@@ -70,7 +72,7 @@
             <p class="comando"><code id="indirizzo" data-comando="INDIRIZZO"></code><button type="button" data-copia="#indirizzo">Copia</button></p>
             <p>Con Claude Code basta un comando:</p>
             <p class="comando"><code id="comando" data-comando="claude mcp add --transport http analisi-preventivi INDIRIZZO"></code><button type="button" data-copia="#comando">Copia</button></p>
-            <p class="piccolo">Qui valgono le regole di partenza. I dati del conto passano dal server dell’app, che non li salva.</p>
+            <p class="piccolo">Qui valgono le regole di partenza e i dati di esempio. I dati del conto passano dal server dell’app, che non li salva.</p>
           </section>
           <section>
             <h3>Dall’app, in localhost</h3>
@@ -108,7 +110,7 @@
           <textarea name="messaggio" rows="1" maxlength="4000" aria-label="Scrivi all’agente" placeholder="Scrivi all’agente"></textarea>
           <button class="pulsante" type="submit"><span class="invia">Invia</span><span class="ferma">Ferma</span></button>
         </form>
-        <p class="piccolo">I dati letti dai preventivi vanno a Claude, con il tuo account. I PDF restano qui.</p>
+        <p class="piccolo">I dati letti da preventivi ed Excel vanno a Claude, con il tuo account. I file restano qui.</p>
       </aside>
     </section>
 
@@ -177,18 +179,42 @@
     </form>
   </dialog>
 
+  <dialog id="dati-pannello" aria-labelledby="dati-titolo">
+    <div class="pannello">
+      <header><h2 id="dati-titolo">Carica i tuoi dati</h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
+      <p>Un file Excel con tre fogli. Da qui arrivano trasporto, attrezzaggio e ritardi di ogni fornitore.</p>
+      <dl class="fogli">
+        <div><dt>Fornitori</dt><dd>Sede, resa e attrezzaggio</dd></div>
+        <div><dt>Consegne</dt><dd>Data prevista, data effettiva e urgenze pagate</dd></div>
+        <div><dt>Corrieri</dt><dd>Prezzo per partenza e peso</dd></div>
+      </dl>
+      <p id="dati-adesso"></p>
+      <p id="dati-errore" class="errore" role="alert"></p>
+      <div class="azioni">
+        <label class="pulsante" for="file-dati">Scegli l’Excel</label>
+        <input id="file-dati" class="nascosto" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <a class="testo" href="/documenti/Dati_Concessionario_Aurelia.xlsx" download>Scarica l’Excel di esempio</a>
+        <button id="dati-esempio" class="testo" type="button">Torna ai dati di esempio</button>
+      </div>
+      <p class="piccolo">Parti dall’esempio e cambia le righe. Da Google Sheets: File, Scarica, Microsoft Excel. I dati restano salvati in questo browser: li manda a Claude solo la chat, se la usi. Il peso di un pezzo si cambia in «Regole usate».</p>
+    </div>
+  </dialog>
+
   <dialog id="modulo" aria-labelledby="modulo-titolo">
     <form class="pannello" novalidate>
       <header><h2 id="modulo-titolo">Un preventivo a mano</h2><button type="button" class="togli" data-chiudi aria-label="Chiudi">×</button></header>
       <p id="modulo-spiega"></p>
-      <label>Fornitore<input name="fornitore" type="text" maxlength="80" required></label>
+      <label>Fornitore<input name="fornitore" type="text" maxlength="80" list="nomi-fornitori" autocomplete="off" required></label>
+      <datalist id="nomi-fornitori"></datalist>
       <div class="coppia">
         <label>Totale, IVA esclusa (€)<input name="totale_euro" type="text" inputmode="decimal" required></label>
         <label>Consegna (giorni)<input name="consegna_giorni" type="text" inputmode="numeric" required></label>
-        <label>Trasporto a parte (€)<input name="trasporto_euro" type="text" inputmode="decimal" placeholder="0"></label>
-        <label>Attrezzaggio a parte (€)<input name="attrezzaggio_euro" type="text" inputmode="decimal" placeholder="0"></label>
+        <label class="con-archivio">Pezzi<input name="quantita" type="text" inputmode="numeric"></label>
+        <label class="senza-archivio">Trasporto a parte (€)<input name="trasporto_euro" type="text" inputmode="decimal" placeholder="0"></label>
+        <label class="senza-archivio">Attrezzaggio a parte (€)<input name="attrezzaggio_euro" type="text" inputmode="decimal" placeholder="0"></label>
       </div>
-      <fieldset>
+      <p class="con-archivio">Trasporto, attrezzaggio e storico li prendo dai dati dell’azienda. <button id="scrivi-tutto" class="testo" type="button">Scrivili tu</button></p>
+      <fieldset class="senza-archivio">
         <legend>Storico, se c’è</legend>
         <div class="coppia">
           <label>Ordini passati<input name="ordini" type="text" inputmode="numeric" placeholder="0"></label>

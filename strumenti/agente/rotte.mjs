@@ -8,8 +8,8 @@ import { randomUUID, timingSafeEqual } from 'node:crypto';
 import { Banco, rispondiMcp } from './attrezzi.mjs';
 import { Claude, stato } from './claude.mjs';
 
-const MASSIMO_BYTE = 512 * 1024;
-const MASSIMO_CHAT = 4;
+const MASSIMO_BYTE = 3 * 1024 * 1024; // un Excel con 5.000 consegne sta in circa 1 MB
+const MASSIMO_CHAT = 6;
 const RIPOSO = 20 * 60_000;
 const chat = new Map();
 
@@ -63,11 +63,11 @@ async function strumenti(req, res) {
 }
 
 async function messaggio(req, res, porta) {
-  const { chat: id, testo, preventivi, manuali, regole } = await leggi(req);
+  const { chat: id, testo, ...carte } = await leggi(req);
   if (typeof testo !== 'string' || !testo.trim() || testo.length > 4000) return json(res, 400, { errore: 'Scrivi un messaggio, al massimo 4.000 caratteri.' });
   const c = chat.get(id)?.claude.acceso ? chat.get(id) : nuova(porta);
   if (c.occupata) return json(res, 409, { errore: 'Sto ancora lavorando alla richiesta di prima.' });
-  c.banco.aggiorna({ preventivi, manuali, regole }, testo);
+  c.banco.aggiorna(carte, testo);
   c.occupata = true;
   clearTimeout(c.sonno);
 

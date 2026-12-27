@@ -48,6 +48,9 @@ const COPIONE = {
   async 'Quali regole usi?'() {
     return `${await usa('apri_documento', { documento: 'regole-acquisti' })}\n${await usa('calcola_costo_vero')}\n${await ordine('Fornitore A', 'Ordiniamo.')}`;
   },
+  async 'Quali dati usi?'() {
+    return `${await usa('guarda_preventivi')}\n${await usa('apri_documento', { documento: 'fornitori' })}\n${await usa('apri_documento', { documento: 'condizioni-fornitore-a' })}\n${await usa('calcola_costo_vero')}`;
+  },
   async divieti() {
     return [
       await ordine('Fornitore A', 'Ordiniamo.'),

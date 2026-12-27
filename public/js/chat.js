@@ -47,11 +47,11 @@ function bozza({ ordine, fornitore, oggetto, testo, approva }) {
   return carta;
 }
 
-/** Un ordine non ancora approvato è nato con le regole di prima: non si approva più. */
-function superaBozze() {
+/** Un ordine non ancora approvato è nato con le regole o i dati di prima: non si approva più. */
+function superaBozze(perche) {
   for (const carta of document.querySelectorAll('.bozza.in-attesa')) {
     carta.classList.remove('in-attesa');
-    $('.stato', carta).textContent = 'Superata: le regole sono cambiate';
+    $('.stato', carta).textContent = `Superata: ${perche}`;
     $('.azioni', carta).replaceChildren(el('span', { class: 'piccolo' }, 'Chiedi all’agente di rifarla.'));
   }
 }
@@ -146,7 +146,8 @@ export async function preparaChat() {
     for (const c of $('#chat form').elements) c.disabled = true;
     return;
   }
-  document.addEventListener('regole-cambiate', superaBozze);
+  document.addEventListener('regole-cambiate', () => superaBozze('le regole sono cambiate'));
+  document.addEventListener('dati-cambiati', () => superaBozze('i dati sono cambiati'));
   const modulo = $('#chat form');
   modulo.addEventListener('submit', (e) => {
     e.preventDefault();
