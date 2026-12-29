@@ -3,3 +3,4 @@ node_modules
 .netlify
 .env*
 .DS_Store
+.da-zero

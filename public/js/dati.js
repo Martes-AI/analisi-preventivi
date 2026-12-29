@@ -1,7 +1,7 @@
 // I dati dell'azienda: fornitori, consegne e corrieri da un file Excel, al posto di quelli di esempio.
 // Il file lo legge il motore. Le tabelle restano salvate in questo browser.
 
-import { $, el } from './dom.js';
+import { $, DA_ZERO, el } from './dom.js';
 import { aggiungiDocumento, togliDocumento } from './fonti.js';
 
 const CHIAVE = 'dati-v1';
@@ -15,12 +15,15 @@ let attuali = null;
 /** Le tabelle caricate. Con i dati di esempio non c'è niente da mandare: li ha già il motore. */
 export const datiUsati = () => attuali?.tabelle;
 export const fileDati = () => attuali?.file;
+/** Si parte da zero e l'Excel non è ancora arrivato: il costo vero non si può calcolare. */
+export const senzaDati = () => DA_ZERO && !attuali;
 
 const quanti = (n, uno, tanti) => `${n.toLocaleString('it')} ${n === 1 ? uno : tanti}`;
 const conta = ({ fornitori, consegne, corrieri }) => [quanti(fornitori.length, 'fornitore', 'fornitori'),
   quanti(consegne.length, 'consegna', 'consegne'), quanti(corrieri.length, 'tariffa', 'tariffe')].join(', ');
 
 function ricarica() {
+  if (DA_ZERO) return null;
   try {
     const salvati = JSON.parse(localStorage.getItem(CHIAVE));
     if (!salvati) return null;
@@ -32,6 +35,7 @@ function ricarica() {
 }
 
 function ricorda() {
+  if (DA_ZERO) return true;
   try {
     if (attuali) localStorage.setItem(CHIAVE, JSON.stringify(attuali));
     else localStorage.removeItem(CHIAVE);
@@ -43,16 +47,18 @@ function ricorda() {
 
 function mostra() {
   for (const nome of ['fornitori', 'storico-consegne', 'tabella-corrieri']) togliDocumento(nome);
-  const documenti = attuali ? chiedi({ op: 'dati', dati: attuali.tabelle }) : demo.documenti.filter((d) => !d.file);
+  const vuoto = senzaDati();
+  const diEsempio = vuoto ? [] : demo.documenti.filter((d) => !d.file);
+  const documenti = attuali ? chiedi({ op: 'dati', dati: attuali.tabelle }) : diEsempio;
   // Il documento delle regole lo tiene aggiornato regole.js.
   for (const d of documenti) if (d.nome !== 'regole-acquisti') aggiungiDocumento(d);
   const quali = () => [el('strong', {}, attuali.file), `: ${conta(attuali.tabelle)}`];
-  $('#dati-adesso').replaceChildren('Adesso usi ', ...(attuali ? quali() : [`i dati di esempio di ${demo.azienda}`]), '.');
-  $('#dati-in-uso').replaceChildren(...(attuali ? ['Dati da ', ...quali()] : []));
-  $('#dati-in-uso').hidden = !attuali;
+  $('#dati-adesso').replaceChildren(...(vuoto ? ['Non c’è ancora nessun dato'] : ['Adesso usi ', ...(attuali ? quali() : [`i dati di esempio di ${demo.azienda}`])]), '.');
+  $('#dati-in-uso').replaceChildren(...(attuali ? ['Dati da ', ...quali()] : ['Nessun dato dell’azienda caricato']));
+  $('#dati-in-uso').hidden = !attuali && !vuoto;
   $('#dati').textContent = attuali ? 'Cambia i tuoi dati' : 'Carica i tuoi dati';
-  $('#dati-esempio').hidden = !attuali;
-  $('#nomi-fornitori').replaceChildren(...(attuali?.tabelle ?? demo.tabelle).fornitori.map((f) => el('option', { value: f.nome })));
+  $('#dati-esempio').hidden = !attuali || DA_ZERO;
+  $('#nomi-fornitori').replaceChildren(...(vuoto ? [] : (attuali?.tabelle ?? demo.tabelle).fornitori).map((f) => el('option', { value: f.nome })));
 }
 
 /** Prima il conto, poi il salvataggio. Restituisce gli avvisi da mostrare. */
@@ -85,8 +91,11 @@ export async function caricaDati(file) {
   }
 }
 
-/** `ricalcola(tabelle)` fa il conto e restituisce una funzione che lo mette a schermo e dice cosa è cambiato. */
-export function preparaDati(funzione, dati, ricalcola, avvisa) {
+/**
+ * `ricalcola(tabelle)` fa il conto e restituisce una funzione che lo mette a schermo e dice cosa è cambiato.
+ * `prosegui(avvisi)` li mostra e legge i preventivi che aspettavano i dati.
+ */
+export function preparaDati(funzione, dati, ricalcola, prosegui) {
   chiedi = funzione;
   demo = dati;
   prova = ricalcola;
@@ -95,12 +104,12 @@ export function preparaDati(funzione, dati, ricalcola, avvisa) {
   $('#dati').addEventListener('click', () => { $('#dati-errore').textContent = ''; $('#dati-pannello').showModal(); });
   $('#file-dati').addEventListener('change', async (e) => {
     const [file] = e.target.files;
-    if (file) avvisa(await caricaDati(file));
+    if (file) await prosegui(await caricaDati(file));
     e.target.value = '';
   });
   $('#dati-esempio').addEventListener('click', () => {
     try {
-      avvisa(usa(null));
+      prosegui(usa(null));
       $('#dati-pannello').close();
     } catch (e) {
       $('#dati-errore').textContent = e.message;

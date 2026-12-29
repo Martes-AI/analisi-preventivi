@@ -13,7 +13,7 @@ const indirizzo = `http://localhost:${porta}`;
 const uscita = 'immagini';
 const soloChat = process.argv[2] === 'chat';
 await mkdir(uscita, { recursive: true });
-const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta), CHAT: soloChat ? 'si' : 'no' }, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn('node', ['strumenti/server.mjs'], { env: { ...process.env, PORT: String(porta), CHAT: soloChat ? 'si' : 'no', DA_ZERO: 'no' }, stdio: ['ignore', 'pipe', 'inherit'] });
 await new Promise((ok) => { server.stdout.once('data', ok); });
 const browser = await chromium.launch();
 

@@ -51,6 +51,8 @@ node strumenti/server.mjs
 
 Open <http://localhost:8787> and drop in the three quotes from `public/documenti`.
 
+**Giving a demo?** Start it with `DA_ZERO=si node strumenti/server.mjs` ("from zero"). It opens empty every time, with no sample data and nothing saved, so you load the spreadsheet and the quotes yourself. To make that the default on your computer, run `touch .da-zero` in the app folder.
+
 ## Chat with the agent
 
 Next to the cards there is an agent. Type «Occupatene tu» ("take care of it") and it reads the quotes, opens the supplier terms, delivery history, courier rates and purchasing rules, asks the engine for the real cost, and drafts the order email for a person to approve.

@@ -1,7 +1,7 @@
 import { preparaAnalisi } from './analisi.js';
 import { preparaCalcolatore } from './calcolatore.js';
 import { preparaChat } from './chat.js';
-import { $, IN_CASA } from './dom.js';
+import { $, DA_ZERO, IN_CASA } from './dom.js';
 import { creaMotore } from './motore.js';
 import { preparaPagine } from './pagine.js';
 
@@ -9,6 +9,10 @@ for (const dialogo of document.querySelectorAll('dialog')) {
   dialogo.addEventListener('click', (e) => {
     if (e.target === dialogo || e.target.closest('[data-chiudi]')) dialogo.close();
   });
+}
+
+if (DA_ZERO) {
+  for (const n of document.querySelectorAll('[data-salvataggio]')) n.textContent = 'Valgono finché tieni aperta la pagina.';
 }
 
 // Claude si collega da internet: localhost non lo raggiunge, quindi anche in locale si dà l'indirizzo online.

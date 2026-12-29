@@ -1,7 +1,7 @@
 // Le regole dell'ufficio acquisti: si cambiano nella pagina e restano salvate in questo browser.
 // Le controlla il motore. Schede e agente usano sempre queste.
 
-import { $, el, euro, leggiNumero } from './dom.js';
+import { $, DA_ZERO, el, euro, leggiNumero } from './dom.js';
 import { aggiungiDocumento } from './fonti.js';
 
 const CHIAVE = 'regole-v1';
@@ -20,6 +20,7 @@ const inEuro = (voce) => voce.chiave === 'soglia_firma_euro';
 const leggi = (voce, regole) => euro(inEuro(voce) ? regole.soglia_firma_cent : regole[voce.chiave] * 100).slice(0, -2);
 
 function ricarica() {
+  if (DA_ZERO) return demo.regole;
   try {
     const salvate = JSON.parse(localStorage.getItem(CHIAVE));
     if (salvate) {
@@ -31,6 +32,7 @@ function ricarica() {
 }
 
 function ricorda() {
+  if (DA_ZERO) return true;
   try {
     if (uguali(attuali, demo.regole)) localStorage.removeItem(CHIAVE);
     else localStorage.setItem(CHIAVE, JSON.stringify(attuali));

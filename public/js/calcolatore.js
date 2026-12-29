@@ -1,6 +1,6 @@
 // Scheda 2: quanto di un processo è lavoro e quanto è attesa.
 
-import { $, durata, el } from './dom.js';
+import { $, DA_ZERO, durata, el } from './dom.js';
 
 const CHIAVE = 'calcolatore-v1';
 const INTERRUTTORI = [
@@ -20,12 +20,14 @@ const daEsempio = () => ({ passaggi: structuredClone(esempio), interruttori: [..
 
 /** Le modifiche restano in questo browser. Gli interruttori ripartono sempre spenti. */
 function ricorda() {
+  if (DA_ZERO) return;
   try {
     localStorage.setItem(CHIAVE, JSON.stringify({ passaggi: stato.passaggi, interruttori: stato.interruttori }));
   } catch { /* navigazione privata: si continua senza salvare */ }
 }
 
 function ricarica() {
+  if (DA_ZERO) return daEsempio();
   try {
     const salvato = JSON.parse(localStorage.getItem(CHIAVE));
     if (salvato.interruttori.length === 3) {

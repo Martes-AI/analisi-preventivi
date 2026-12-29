@@ -78,6 +78,10 @@ node strumenti/server.mjs
 
 Apri <http://localhost:8787> e trascina i tre preventivi che trovi in `public/documenti`.
 
+**Devi mostrarla a qualcuno?** Avviala con `DA_ZERO=si node strumenti/server.mjs`: si apre vuota ogni volta, senza dati di esempio e senza niente di salvato.
+Carichi tu l'Excel e i preventivi, nell'ordine che vuoi, e il conto parte quando ci sono tutti e due.
+Per averla sempre così crea un file vuoto con `touch .da-zero` nella cartella dell'app.
+
 ## La chat con l'agente
 
 Accanto alle schede c'è un agente. Gli scrivi «Occupatene tu» e lui:

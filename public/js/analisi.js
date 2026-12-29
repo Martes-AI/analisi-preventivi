@@ -1,6 +1,6 @@
 // Scheda 1: i preventivi trascinati nella pagina e il loro costo vero.
 
-import { caricaDati, datiUsati, eTabella, fileDati, preparaDati } from './dati.js';
+import { caricaDati, datiUsati, eTabella, fileDati, preparaDati, senzaDati } from './dati.js';
 import { $, el, euro, leggiNumero } from './dom.js';
 import { aggiungiDocumento, apriFonte, titoloDi, togliDocumento } from './fonti.js';
 import { vai } from './pagine.js';
@@ -12,6 +12,8 @@ let chiedi;
  * e `nome`: quello del fornitore nelle schede. Un `manuale` con `quantita` prende il resto dai dati dell'azienda.
  */
 let offerte = [];
+/** I PDF arrivati prima dei dati dell'azienda: si leggono appena c'è l'Excel. */
+let inAttesa = [];
 
 const COLORI = { rosso: 'Rosso', giallo: 'Giallo', verde: 'Verde' };
 const plurale = (n, uno, tanti) => `${n} ${n === 1 ? uno : tanti}`;
@@ -164,6 +166,7 @@ export const preventiviInPagina = () => ({
   regole: regoleUsate(),
   dati: datiUsati(),
   file_dati: fileDati(),
+  senza_dati: senzaDati(),
 });
 
 async function leggiFile(file) {
@@ -194,7 +197,26 @@ async function carica(tutti) {
   const file = tutti.filter((f) => !eTabella(f));
   const problemi = tabelle.length ? await caricaDati(tabelle[0]) : [];
   if (tabelle.length > 1) problemi.push(`Uso un file di dati alla volta: ${tabelle[0].name}.`);
-  if ($('#dati-pannello').open) return;
+  if ($('#dati-pannello').open) {
+    if (senzaDati()) metteInAttesa(file);
+    return;
+  }
+  await leggiTutti(file, problemi);
+}
+
+function metteInAttesa(file) {
+  inAttesa = [...inAttesa.filter((a) => !file.some((f) => f.name === a.name)), ...file];
+  return inAttesa.length && `${plurale(inAttesa.length, 'preventivo pronto', 'preventivi pronti')}. Per il costo vero mancano i dati dell’azienda: premi «Carica i tuoi dati».`;
+}
+
+/** Legge i preventivi, compresi quelli che aspettavano i dati. */
+async function leggiTutti(nuovi, problemi) {
+  if (senzaDati()) {
+    avvisa([...problemi, metteInAttesa(nuovi)]);
+    return;
+  }
+  const file = [...inAttesa, ...nuovi];
+  inAttesa = [];
   const daScrivere = [];
   for (const f of file) {
     try {
@@ -216,7 +238,7 @@ let scriveTutto = false;
 
 function adattaModulo() {
   const modulo = $('#modulo form');
-  inArchivio = scriveTutto ? null : chiedi({ op: 'riconosci', nome: modulo.fornitore.value, dati: datiUsati() });
+  inArchivio = scriveTutto || senzaDati() ? null : chiedi({ op: 'riconosci', nome: modulo.fornitore.value, dati: datiUsati() });
   for (const n of modulo.querySelectorAll('.senza-archivio')) n.hidden = Boolean(inArchivio);
   for (const n of modulo.querySelectorAll('.con-archivio')) n.hidden = !inArchivio;
   modulo.quantita.required = Boolean(inArchivio);
@@ -296,7 +318,7 @@ function preparaTrascinamento() {
 export function preparaAnalisi(funzione, dati) {
   chiedi = funzione;
   for (const d of dati.documenti) if (d.file) aggiungiDocumento(d, `/documenti/${d.file}`);
-  preparaDati(funzione, dati, conDati, avvisa);
+  preparaDati(funzione, dati, conDati, (avvisi) => leggiTutti([], avvisi));
   preparaTrascinamento();
   $('#file').addEventListener('change', (e) => { carica([...e.target.files]); e.target.value = ''; });
   $('#dati-veri').addEventListener('click', () => mostra(confronta(offerte)));

@@ -3,6 +3,9 @@
 /** L'app gira sul computer di chi la usa, e non online. */
 export const IN_CASA = ['localhost', '127.0.0.1'].includes(globalThis.location?.hostname);
 
+/** L'app si apre vuota ogni volta: niente dati di esempio e niente salvato. Lo decide il server locale. */
+export const DA_ZERO = globalThis.document?.body.dataset.daZero !== undefined;
+
 export const $ = (selettore, dentro = document) => dentro.querySelector(selettore);
 
 export function el(nome, attributi = {}, ...figli) {

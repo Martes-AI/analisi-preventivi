@@ -12,12 +12,14 @@ const immagini = process.argv[2];
 if (immagini) await mkdir(immagini, { recursive: true });
 const porta = Number(process.env.PORTA) || 8799;
 const indirizzo = `http://localhost:${porta}`;
-const server = spawn('node', ['strumenti/server.mjs'], {
+/** L'app che si apre vuota a ogni caricamento. */
+const vuota = `http://localhost:${porta + 1}`;
+const server = [[porta, 'no'], [porta + 1, 'si']].map(([p, daZero]) => spawn('node', ['strumenti/server.mjs'], {
   // Una chiave finta nell'ambiente: l'agente non deve passarla a Claude, o si pagherebbe a consumo.
-  env: { ...process.env, PORT: String(porta), CLAUDE_COMANDO: resolve('prove/claude-finto.mjs'), ANTHROPIC_API_KEY: 'finta' },
+  env: { ...process.env, PORT: String(p), DA_ZERO: daZero, CLAUDE_COMANDO: resolve('prove/claude-finto.mjs'), ANTHROPIC_API_KEY: 'finta' },
   stdio: ['ignore', 'pipe', 'inherit'],
-});
-await new Promise((ok) => { server.stdout.once('data', ok); });
+}));
+await Promise.all(server.map((s) => new Promise((ok) => { s.stdout.once('data', ok); })));
 const browser = await chromium.launch();
 
 const PDF = await Promise.all(['A', 'B', 'C'].map(async (l) => {
@@ -692,6 +694,67 @@ const prove = {
     return p;
   },
 
+  async 'da zero: si apre vuota, aspetta i dati e alla riapertura è di nuovo vuota'() {
+    const p = await apri('', {}, vuota);
+    const eVuota = async () => {
+      assert.equal(await p.locator('.scheda').count(), 0);
+      assert.equal(await p.textContent('#dati-in-uso'), 'Nessun dato dell’azienda caricato');
+      assert.equal(await p.textContent('#dati-adesso'), 'Non c’è ancora nessun dato.');
+      assert.equal(await p.textContent('#regole'), 'Regole usate');
+      assert.equal(await p.textContent('#avvisi'), '');
+    };
+    // Quello che c'era già salvato nel browser non si usa e non si cancella.
+    await p.evaluate(() => { localStorage.setItem('dati-v1', '7'); localStorage.setItem('regole-v1', '{"quota_ritardi_percento":60}'); });
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    await eVuota();
+    await foto(p, 'da-zero');
+
+    // Senza dati l'agente non trova quelli di esempio.
+    await chiedi(p, 'Quali dati usi?');
+    assert.match(await p.locator('.agente').last().textContent(), /Mancano i dati dell’azienda/);
+
+    // Prima i preventivi: aspettano. Lo stesso file due volte conta una volta.
+    await trascina(p, PDF);
+    await p.waitForFunction(() => document.querySelector('#avvisi').textContent.startsWith('3 preventivi pronti'));
+    await trascina(p, [PDF[0]]);
+    await p.waitForFunction(() => document.querySelector('#avvisi').textContent.startsWith('3 preventivi pronti'));
+    assert.equal(await p.locator('.scheda').count(), 0);
+    await foto(p, 'da-zero-in-attesa');
+    // Un Excel sbagliato non li fa perdere.
+    await trascina(p, [await daTrascinare('prove/excel/da-correggere.xlsx')]);
+    await p.waitForSelector('#dati-pannello[open]');
+    await p.setInputFiles('#file-dati', EXCEL);
+    await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
+    assert.deepEqual(await schede(p), ['Fornitore A | 46.000 € | Rosso', 'Fornitore B | 41.200 € | Verde', 'Fornitore C | 42.500 € | Giallo']);
+    assert.match(await p.textContent('#dati-in-uso'), /^Dati da Dati_Concessionario_Aurelia\.xlsx/);
+    assert.equal(await p.textContent('#avvisi'), '');
+    await p.click('#dati');
+    assert.ok(await p.locator('#dati-esempio').isHidden());
+    assert.match(await p.textContent('#dati-pannello'), /Valgono finché tieni aperta la pagina/);
+    await p.keyboard.press('Escape');
+    await p.click('#regole');
+    await p.fill('[name=quota_ritardi_percento]', '90');
+    await p.click('#regole-pannello button[type=submit]');
+    assert.equal(await p.textContent('#regole'), 'Regole modificate');
+
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    await eVuota();
+    assert.equal(await p.evaluate(() => localStorage.getItem('dati-v1')), '7');
+    // Prima l'Excel, poi i preventivi.
+    await p.setInputFiles('#file-dati', EXCEL);
+    await p.waitForFunction(() => document.querySelector('#dati-in-uso').textContent.startsWith('Dati da'));
+    await caricaTre(p);
+    // A mano, senza dati, si scrive tutto: i fornitori di esempio non sono conosciuti.
+    await p.reload();
+    await p.waitForSelector('body[data-pronta]');
+    await p.click('#a-mano');
+    await p.fill('#modulo [name=fornitore]', 'Fornitore A');
+    assert.ok(await p.locator('#modulo [name=trasporto_euro]').isVisible());
+    return p;
+  },
+
   async 'il motore non può usare rete e file'() {
     const motore = await WebAssembly.compile(await readFile('public/motore.wasm'));
     assert.deepEqual(WebAssembly.Module.imports(motore), []);
@@ -726,5 +789,5 @@ await Promise.all(Object.entries(prove).map(async ([nome, prova]) => {
   }
 }));
 await browser.close();
-server.kill();
+for (const s of server) s.kill();
 process.exit(falliti ? 1 : 0);

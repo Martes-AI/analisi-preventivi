@@ -26,6 +26,7 @@ Le due pagine sono lo stesso `index.html`: `public/js/pagine.js` sceglie la sezi
 - Il server locale ascolta solo su `127.0.0.1`. Non va mai aperto alla rete: chi lo raggiunge userebbe il Claude di chi l'ha avviato.
 - Le regole cambiate nella pagina stanno solo nel browser (`regole-v1`) e passano dal controllo del motore. Le usano le schede e l'agente. Il server MCP usa sempre `dati/regole.csv`.
 - I dati caricati con l'Excel stanno solo nel browser (`dati-v1`) e a ogni conto passano da `Tabelle::controlla`. Li usano le schede e l'agente. Il server MCP usa sempre i dati di esempio.
+- Con `DA_ZERO` la pagina non legge e non scrive niente nel browser (tranne il tema) e senza Excel non usa i dati di esempio: né le schede né l'agente. I PDF arrivati prima aspettano. Prove e immagini del README fissano sempre `DA_ZERO`, così il file `.da-zero` non le cambia.
 - Una cella dell'Excel che non si legge è un errore con foglio e riga. Mai trattarla come zero.
 - `motore.wasm` non importa niente dal browser. Una libreria nuova che porta con sé `wasm-bindgen` va scartata: lo controlla una prova.
 - Nei connettori di claude.ai si dà sempre l'indirizzo online: da lì `localhost` non si raggiunge.
@@ -36,6 +37,7 @@ Le due pagine sono lo stesso `index.html`: `public/js/pagine.js` sceglie la sezi
 | Cosa | Comando |
 |---|---|
 | Avvio in locale | `node strumenti/server.mjs` |
+| Avvio da vuota, per una dimostrazione | `DA_ZERO=si node strumenti/server.mjs`, oppure sempre con un file `.da-zero` nella cartella (ignorato da git) |
 | Avvio senza la chat | `CHAT=no node strumenti/server.mjs` |
 | Test | `npm test` (la chat usa un Claude finto: nessun account e nessun costo) |
 | Rifare il WebAssembly dopo una modifica a `crates/` o `dati/` | `bash strumenti/costruisci-wasm.sh` |

@@ -19,6 +19,13 @@
 
 Nei connettori di claude.ai va messo l'indirizzo online: `localhost` da lì non si raggiunge.
 
+## Aprirla vuota, per una dimostrazione
+
+Chi avvia l'app sul suo computer può farla partire da zero con `DA_ZERO=si node strumenti/server.mjs`.
+Ogni volta che si apre non ci sono dati dell'azienda, preventivi o regole modificate, e non resta salvato niente.
+I preventivi caricati prima dell'Excel aspettano: il conto parte quando arrivano i dati.
+L'app online funziona sempre con i dati di esempio.
+
 ## Perché nessuno può usare il Claude di un collega
 
 1. Il login lo fa ogni persona con `claude auth login`. Resta sul suo computer, dentro Claude Code, e l'app non lo legge.

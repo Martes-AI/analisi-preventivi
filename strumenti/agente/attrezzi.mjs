@@ -91,6 +91,8 @@ export class Banco {
   #regole = demo.regole;
   /** Le tabelle caricate dalla persona. Undefined con i dati di esempio. */
   #dati;
+  /** L'app è partita da zero e la persona non ha ancora caricato l'Excel. */
+  #senzaDati = false;
   #file = '';
   #documenti = documentiDemo;
   #impronta = '';
@@ -101,16 +103,19 @@ export class Banco {
   emetti = () => {};
 
   /** Prende i preventivi e le regole che la persona ha in pagina. Lancia un Error se i dati non tornano. */
-  aggiorna({ preventivi = [], manuali = [], regole = demo.regole, dati, file_dati: file = '' }, messaggio) {
+  aggiorna({ preventivi = [], manuali = [], regole = demo.regole, dati, file_dati: file = '', senza_dati: senzaDati = false }, messaggio) {
     motore({ op: 'regole', regole });
-    const documenti = dati ? [...motore({ op: 'dati', dati }), demo.documenti.find((d) => d.nome === 'regole-acquisti')] : documentiDemo;
+    const documentoRegole = demo.documenti.find((d) => d.nome === 'regole-acquisti');
+    const diEsempio = senzaDati ? [documentoRegole] : documentiDemo;
+    const documenti = dati ? [...motore({ op: 'dati', dati }), documentoRegole] : diEsempio;
     if (preventivi.length || manuali.length) motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, regole, dati });
-    const impronta = JSON.stringify([preventivi, manuali, regole, dati]);
+    const impronta = JSON.stringify([preventivi, manuali, regole, dati, senzaDati]);
     if (impronta !== this.#impronta) this.#conto = null;
     this.#impronta = impronta;
     this.#carte = { preventivi, manuali };
     this.#regole = regole;
     this.#dati = dati;
+    this.#senzaDati = !dati && senzaDati;
     this.#file = String(file).slice(0, 120);
     this.#documenti = documenti;
     this.#passi = 0;
@@ -129,8 +134,14 @@ export class Banco {
 
   #calcola(ipotesi = []) {
     const { preventivi, manuali } = this.#carte;
+    if (this.#senzaDati && !manuali.length) throw new Error('Mancano i dati dell’azienda, quindi nessun preventivo si può ancora confrontare. Chiedi alla persona di premere «Carica i tuoi dati» e scegliere il suo Excel.');
     if (!preventivi.length && !manuali.length) throw new Error('Non c’è nessun preventivo caricato. Chiedi alla persona di trascinare i PDF nella pagina.');
     return motore({ op: 'confronta', preventivi: preventivi.map((p) => p.preventivo), manuali, ipotesi, regole: this.#regole, dati: this.#dati });
+  }
+
+  #provenienza() {
+    if (this.#dati) return `dati della persona, dal file ${this.#file}`;
+    return this.#senzaDati ? 'solo le regole: la persona non ha ancora caricato i suoi dati' : `esempio, ${demo.azienda}`;
   }
 
   #titolo = (nome) => this.#documenti.find((d) => d.nome === nome)?.titolo ?? nome;
@@ -169,7 +180,7 @@ export class Banco {
       return [
         ...preventivi.map((p) => `PREVENTIVO ${p.preventivo.fornitore}, file ${p.preventivo.documento}\n${p.righe.map((r) => r.join(' | ')).join('\n')}`),
         ...manuali.map((m) => `SCRITTO A MANO ${m.fornitore}\n${JSON.stringify(m)}`),
-        `DOCUMENTI DELL'AZIENDA (${this.#dati ? `dati della persona, dal file ${this.#file}` : `esempio, ${demo.azienda}`})\n${this.#documenti.map((d) => `${d.nome}: ${d.titolo}`).join('\n')}`,
+        `DOCUMENTI DELL'AZIENDA (${this.#provenienza()})\n${this.#documenti.map((d) => `${d.nome}: ${d.titolo}`).join('\n')}`,
       ].join('\n\n');
     },
 
