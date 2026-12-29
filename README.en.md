@@ -55,7 +55,9 @@ Open <http://localhost:8787> and drop in the three quotes from `public/documenti
 
 Next to the cards there is an agent. Type «Occupatene tu» ("take care of it") and it reads the quotes, opens the supplier terms, delivery history, courier rates and purchasing rules, asks the engine for the real cost, and drafts the order email for a person to approve.
 
-![The three supplier cards with the agent chat beside them](immagini/chat.png)
+![The agent opens the documents, runs the numbers and drafts the order for Supplier B. A person approves it, then a what-if question updates the cards](immagini/chat.gif)
+
+The replies are real and take as long as shown here. The wording changes a little each time, the numbers do not.
 
 **The chat only runs on your own computer, with your own Claude.** You need [Claude Code](https://code.claude.com/docs/en/setup) and a paid plan:
 
@@ -108,7 +110,13 @@ Green is the lowest real cost among the others.
 
 Press **Regole usate** to change these rules. They are saved in your browser, and both the cards and the agent use them.
 
+![The approval threshold drops from €50,000 to €40,000, so the €41,200 order now needs management approval](immagini/regole.gif)
+
 Press **Carica i tuoi dati** ("load your data") to replace the sample company data with your own Excel file. It has three sheets: suppliers, past deliveries and courier rates. Start from [the sample file](public/documenti/Dati_Concessionario_Aurelia.xlsx). From Google Sheets, download the sheet as `.xlsx`. The data stays in your browser, and an unreadable cell is reported with its sheet and row.
+
+![Loading an Excel file updates the cards: without late deliveries Supplier A drops from €46,000 to €41,500 and from red to amber](immagini/dati.gif)
+
+In this test file Supplier A always delivers on time: its real cost falls from €46,000 to €41,500, and Supplier B still wins by €300.
 
 It only reads quotes in the format of the three samples. For any other PDF it opens a form and leaves uncertain fields empty.
 

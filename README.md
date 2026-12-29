@@ -89,7 +89,9 @@ Accanto alle schede c'è un agente. Gli scrivi «Occupatene tu» e lui:
 
 Poi puoi chiedergli «E se A ci toglie l'attrezzaggio?»: rifà i conti e le schede cambiano.
 
-<p align="center"><img src="immagini/chat.png" alt="Le schede dei tre fornitori con accanto la chat: l'agente ha aperto i documenti, fatto i conti e preparato l'ordine per il Fornitore B" width="100%"></p>
+![Con «Occupatene tu» l'agente apre i documenti, fa i conti e prepara l'ordine per il Fornitore B. Una persona approva, poi una domanda sull'attrezzaggio aggiorna le schede](immagini/chat.gif)
+
+Le risposte sono vere e durano quanto si vede qui. Le parole cambiano un po' ogni volta, i numeri no.
 
 **La chat gira solo sul tuo computer, con il tuo Claude.** Serve [Claude Code](https://code.claude.com/docs/en/setup) con un piano a pagamento:
 
@@ -264,6 +266,10 @@ Sotto 50.000 € di costo vero approva il responsabile acquisti. Da 50.000 € i
 Trasporto, attrezzaggio e ritardi arrivano dai dati dell'azienda. All'inizio sono quelli di esempio.
 Per usare i tuoi premi **Carica i tuoi dati** e scegli un file Excel, oppure trascinalo nella pagina insieme ai preventivi.
 
+![Si carica un Excel e le schede si aggiornano: senza ritardi il Fornitore A passa da 46.000 € a 41.500 € e da rosso a giallo](immagini/dati.gif)
+
+In questo Excel di prova il Fornitore A consegna sempre in tempo: il suo costo vero scende da 46.000 € a 41.500 €, e conviene ancora B, per 300 €.
+
 [Scarica l'Excel di esempio](public/documenti/Dati_Concessionario_Aurelia.xlsx) e cambia le righe. Ha tre fogli:
 
 | Foglio | Colonne | A cosa serve |
@@ -284,6 +290,8 @@ Per usare i tuoi premi **Carica i tuoi dati** e scegli un file Excel, oppure tra
 ### Dalla pagina
 
 Premi **Regole usate**, cambia i valori e salva. Le schede si aggiornano subito.
+
+![La soglia di firma scende da 50.000 a 40.000 €: l'ordine da 41.200 € adesso lo approva la direzione](immagini/regole.gif)
 
 | Regola | Di partenza |
 |---|---:|
