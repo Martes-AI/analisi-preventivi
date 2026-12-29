@@ -1,4 +1,4 @@
-"""Genera l'Excel di esempio da scaricare e i due file delle prove.
+"""Genera l'Excel di esempio da scaricare, quello delle riprese del README e i due file delle prove.
 
 L'esempio ha gli stessi dati di dati/*.csv: una prova in crates/ponte controlla che coincidano.
 Uso: pip install openpyxl && python3 strumenti/genera_excel.py
@@ -40,7 +40,7 @@ def leggi(nome):
         return list(csv.DictReader(f, delimiter=";"))
 
 
-def esempio():
+def esempio(uscita, consegne):
     wb = Workbook()
     wb.remove(wb.active)
     f = foglio(wb, "Fornitori",
@@ -54,11 +54,16 @@ def esempio():
            [("Fornitore", 20, None), ("Ordine", 12, None), ("Articolo", 32, None), ("Consegna prevista", 22, GIORNO),
             ("Consegna effettiva", 22, GIORNO), ("Urgenze (€)", 16, EURO)],
            [[r["fornitore"], r["ordine"], r["articolo"], date.fromisoformat(r["prevista"]),
-             date.fromisoformat(r["effettiva"]), int(r["urgenze_euro"])] for r in leggi("consegne.csv")])
+             date.fromisoformat(r["effettiva"]), int(r["urgenze_euro"])] for r in consegne])
     foglio(wb, "Corrieri",
            [("Partenza", 20, None), ("Arrivo", 16, None), ("Oltre kg", 14, NUMERO), ("Fino a kg", 14, NUMERO), ("Prezzo (€)", 16, EURO)],
            [[r["partenza"], r["arrivo"], int(r["oltre_kg"]), int(r["fino_a_kg"]), int(r["prezzo_euro"])] for r in leggi("corrieri.csv")])
-    wb.save(RADICE / "public" / "documenti" / "Dati_Concessionario_Aurelia.xlsx")
+    wb.save(uscita)
+
+
+def puntuale(riga):
+    """Lo stesso ordine del Fornitore A, arrivato in tempo: nella GIF si vede il costo vero scendere."""
+    return riga | {"effettiva": riga["prevista"], "urgenze_euro": "0"} if riga["fornitore"] == "Fornitore A" else riga
 
 
 def prova(nome, fogli):
@@ -75,7 +80,8 @@ def prova(nome, fogli):
 
 
 if __name__ == "__main__":
-    esempio()
+    esempio(RADICE / "public" / "documenti" / "Dati_Concessionario_Aurelia.xlsx", leggi("consegne.csv"))
+    esempio(RADICE / "strumenti" / "riprese" / "I_miei_dati.xlsx", [puntuale(r) for r in leggi("consegne.csv")])
     # Un'altra azienda: titolo sopra le colonne, ordine diverso, numeri e date scritti come testo.
     prova("altra-azienda.xlsx", {
         "FORNITORI": [["I nostri fornitori"], [], ["Resa", "Attrezzaggio", "Note", "Sede", "Fornitore"],

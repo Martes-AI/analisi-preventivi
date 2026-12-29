@@ -23,8 +23,8 @@ const PDF = await Promise.all(['A', 'B', 'C'].map(async (l) => {
 }));
 
 /** Una pagina con un puntatore disegnato, che si può fotografare un fotogramma alla volta. */
-async function scena(scheda, altezza) {
-  const p = await browser.newPage({ viewport: { width: 1240, height: altezza } });
+async function scena(scheda, altezza, larghezza = 1240) {
+  const p = await browser.newPage({ viewport: { width: larghezza, height: altezza }, colorScheme: 'light' });
   await p.goto(`${indirizzo}/${scheda}`);
   await p.waitForSelector('body[data-pronta]');
   await p.evaluate(() => document.fonts.ready);
@@ -84,6 +84,35 @@ async function scena(scheda, altezza) {
         await s.scatta(passo);
       }
       await p.evaluate(() => { for (const a of document.getAnimations()) a.finish(); });
+    },
+    /** Una lettera alla volta, come chi scrive. */
+    async scrivi(selettore, testo) {
+      await s.clicca(selettore);
+      for (let i = 2; i < testo.length + 2; i += 2) {
+        await p.fill(selettore, testo.slice(0, i));
+        await s.scatta(70);
+      }
+    },
+    /** Manda la domanda e riprende la risposta con i suoi tempi veri. */
+    async chiedi(testo) {
+      await s.scrivi('#chat textarea', testo);
+      await s.scatta(400);
+      await p.keyboard.press('Enter');
+      await p.waitForSelector('#chat.occupata');
+      const scadenza = Date.now() + 120_000;
+      while (await p.locator('#chat.occupata').count()) {
+        if (Date.now() > scadenza) throw new Error('L’agente non ha finito in due minuti');
+        const inizio = Date.now();
+        await p.waitForTimeout(250);
+        await s.scatta(0);
+        fotogrammi.at(-1)[1] = Date.now() - inizio;
+      }
+      // Il campo torna attivo a fine risposta: senza il bordo la chat si legge meglio.
+      await p.evaluate(() => document.activeElement.blur());
+    },
+    async carica() {
+      await p.setInputFiles('#file', PDF.map((f) => `public/documenti/${f.nome}`));
+      await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
     },
     async salva(nome) {
       const elenco = fotogrammi.map(([f, ms]) => `file '${f}'\nduration ${ms / 1000}`).join('\n');
@@ -153,6 +182,58 @@ async function gifCalcolatore() {
   await s.salva('calcolatore.gif');
 }
 
+async function gifRegole() {
+  const s = await scena('', 830);
+  await s.carica();
+  await s.vai([900, 700], 1);
+  await s.scatta(1400);
+  await s.clicca('#regole');
+  await s.scatta(1800);
+  await s.scrivi('#regole-voci [name=soglia_firma_euro]', '40.000');
+  await s.scatta(900);
+  await s.clicca('#regole-pannello button[type=submit]');
+  await s.p.waitForSelector('#regole-pannello', { state: 'hidden' });
+  await s.vai(await s.centro('#approva'));
+  await s.scatta(2800);
+  await s.salva('regole.gif');
+}
+
+async function gifDati() {
+  const s = await scena('', 830);
+  await s.carica();
+  await s.vai([900, 700], 1);
+  await s.scatta(1600);
+  await s.clicca('#dati');
+  await s.scatta(2600);
+  await s.vai(await s.centro('label[for=file-dati]'));
+  await s.scatta(300);
+  await s.p.setInputFiles('#file-dati', 'strumenti/riprese/I_miei_dati.xlsx');
+  await s.p.waitForSelector('#dati-pannello', { state: 'hidden' });
+  await s.p.waitForFunction(() => document.querySelector('#dati-in-uso').textContent.includes('I_miei_dati'));
+  await s.inCima();
+  await s.vai(await s.centro('.scheda'));
+  await s.scatta(3200);
+  await s.salva('dati.gif');
+}
+
+async function gifChat() {
+  const s = await scena('', 900, 1440);
+  await s.p.waitForSelector('#chat:visible');
+  await s.carica();
+  await s.vai([1200, 500], 1);
+  await s.scatta(1000);
+  await s.chiedi('Occupatene tu');
+  await s.scatta(2600);
+  await s.p.locator('.bozza >> text=Approva').scrollIntoViewIfNeeded();
+  await s.clicca('.bozza >> text=Approva');
+  await s.p.evaluate(() => { const d = document.querySelector('#dialogo'); d.scrollTop = d.scrollHeight; });
+  await s.scatta(1800);
+  await s.chiedi('E se A ci toglie l’attrezzaggio?');
+  await s.vai(await s.centro('.scheda'));
+  await s.scatta(3500);
+  await s.salva('chat.gif');
+}
+
 const COPERTINA = `<!doctype html><meta charset="utf-8"><link rel="stylesheet" href="/fonts/fonts.css"><link rel="stylesheet" href="/stile.css">
 <style>
   body { display: grid; align-content: center; min-height: 0; height: 640px; padding: 0 88px; }
@@ -185,23 +266,11 @@ async function copertina(tema, nome) {
   await p.close();
 }
 
-async function chat() {
-  const p = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1.5, colorScheme: 'light' });
-  await p.goto(indirizzo);
-  await p.waitForSelector('#chat:visible');
-  await p.setInputFiles('#file', PDF.map((f) => `public/documenti/${f.nome}`));
-  await p.waitForFunction(() => document.querySelectorAll('.scheda').length === 3);
-  await p.fill('#chat textarea', 'Occupatene tu');
-  await p.keyboard.press('Enter');
-  await p.waitForSelector('#chat.occupata');
-  await p.waitForSelector('#chat:not(.occupata)', { timeout: 120_000 });
-  await p.screenshot({ path: join(uscita, 'chat.png') });
-  await p.close();
-}
-
-await Promise.all(soloChat ? [chat()] : [
+await Promise.all(soloChat ? [gifChat()] : [
   gifAnalisi(),
   gifCalcolatore(),
+  gifRegole(),
+  gifDati(),
   copertina('light', 'copertina-chiara.png'),
   copertina('dark', 'copertina-scura.png'),
 ]);
